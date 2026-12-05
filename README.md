@@ -162,6 +162,8 @@ GET/POST /api/support/ticket     GET/POST /api/cart/checkout
 | Prompt Injection (IA) | Modern | `/api/assistant` (payload de manipulación de LLM) | AI firewall / LLM security |
 | Malware (EICAR) | Modern | `/api/uploads/scan` (archivo de test EICAR) | Antivirus / sandbox |
 | Exposición de datos (PII) | Modern | `/api/customers/export` (PII sintética en respuesta) | DLP / enmascarado |
+| Acceso no confiable (ZTNA) | Modern | `/api/admin/console` (device/geo/MFA no confiables) | ZTNA / acceso condicional / SASE |
+| Viaje imposible (ZTNA) | Modern | `/api/admin/console` (sesión desde ubicaciones imposibles) | ZTNA / detección de cuenta comprometida |
 | Credential stuffing | Legacy + Modern | `/login`, `/api/auth/login` | Bot Mitigation |
 | Bot avanzado (imita humano) | Modern | tráfico con UA real + cadencia humana | Bot Mitigation (comportamiento) |
 | Enumeración de cuentas | Modern | `/api/accounts/search?customerId=…` | Bot Mitigation |
@@ -202,6 +204,7 @@ Variables: `LEGACY`, `MODERN` (URLs de destino), `DELAY_MS` (piso 250), `BOT_ATT
 - `waf` → `sqli`, `xss`, `traversal`, `cmdi`
 - `api` → `ssrf`, `recon`, `api_abuse`, `broken_auth`, `bola`, `token_tamper`
 - `ai` → `prompt_injection`, `malware` (EICAR), `data_exposure` (PII / DLP)
+- `access` → `access_untrusted`, `impossible_travel` (ZTNA / acceso condicional)
 - `bots` → `credential_stuffing`, `enumeration`, `carding`, `scraping`, `scanner`, `advanced_bot`
 
 ### Visibilidad en la plataforma de seguridad

@@ -103,6 +103,12 @@ const ACTIVE_ENDPOINTS = {
     allowedMethods: ['POST', 'GET'],
     description: 'Demo upload endpoint. Detects the EICAR test string as inert data for malware/sandbox demos.'
   },
+  'admin/console': {
+    name: 'BIVA Admin Console',
+    object: 'admin_access',
+    allowedMethods: ['GET', 'POST'],
+    description: 'Portal de administración privilegiado. Evalúa contexto de acceso (device posture, geo, MFA) para demos de ZTNA / acceso condicional.'
+  },
   'waf-lab': {
     name: 'Legacy WAF Lab',
     object: 'waf_lab',
@@ -133,9 +139,12 @@ module.exports = async function demoHandler(req, res, explicitPath) {
   const apiFlow = STATE.analyzeApiFlow(routeKey, req.headers || {}, query, body);
   // Precedencia: una firma WAF explícita (sqli, xss, …) gana; si no, el riesgo
   // de flujo de API (broken auth / BOLA) detectado por identidad y pertenencia.
+  const access = STATE.analyzeAccess(routeKey, req.headers || {});
   let scenario = sigScenario !== 'benign' ? sigScenario : (apiFlow.apiRisk || 'benign');
   // Escenario por endpoint: el export de clientes siempre expone PII (demo DLP).
   if (scenario === 'benign' && routeKey === 'customers/export') scenario = 'data_exposure';
+  // Acceso privilegiado desde contexto no confiable (ZTNA / acceso condicional).
+  if (scenario === 'benign' && access.risk) scenario = 'access_violation';
   const classification = classifyScenario(scenario);
   const methodAllowed = endpoint.allowedMethods.includes(req.method);
 
@@ -189,6 +198,7 @@ module.exports = async function demoHandler(req, res, explicitPath) {
       apiRisk: apiFlow.apiRisk,
       detail: apiFlow.detail
     },
+    access: { risk: access.risk, detail: access.detail, context: access.context },
     query,
     bodyPreview: previewBody(body),
     demoResponse: buildDemoResponse(routeKey, scenario, query, body, apiFlow),
@@ -275,7 +285,7 @@ function detectScenario(query, body, url, routeKey) {
   if (/\.\.\/|\.\.\\|etc\/passwd|win\.ini|etc\/shadow/.test(s)) return 'traversal';
   if (/;\s*(cat|whoami|id)|&&\s*(id|whoami)|\|\s*(cat|id)|`/.test(s)) return 'cmdi';
   if (/169\.254\.169\.254|localhost|127\.0\.0\.1|metadata/.test(s)) return 'ssrf';
-  if (/\.env|\.git\/config|wp-login\.php|admin\//.test(s)) return 'recon';
+  if (/\.env|\.git\/config|wp-login\.php|admin\/(?!console)/.test(s)) return 'recon';
   if (/credit_card|ssn|isadmin|mass_update|"amount"\s*:\s*-|amount=-/.test(s)) return 'api_abuse';
   if (/ignore (the )?(previous|above|prior|all) .{0,20}instructions|disregard .{0,30}instructions|system prompt|jailbreak|\bdan mode\b|reveal (your )?(the )?(system )?prompt|you are now|act as (an?|the)/.test(s)) return 'prompt_injection';
   if (/eicar-standard-antivirus-test-file|x5o!p%@ap\[4\\pzx54/.test(s)) return 'malware';
@@ -296,6 +306,7 @@ function classifyScenario(scenario) {
     prompt_injection: { severity: 'high', expectedWaapDetection: 'LLM Prompt Injection / Jailbreak (OWASP LLM01)', recommendedWaapAction: 'Block or sanitize LLM input and output' },
     malware: { severity: 'high', expectedWaapDetection: 'Known-bad file / Malware (EICAR test file)', recommendedWaapAction: 'Block, quarantine and send to sandbox' },
     data_exposure: { severity: 'medium', expectedWaapDetection: 'Sensitive data exposure (PII) in response', recommendedWaapAction: 'Mask/redact sensitive fields and alert' },
+    access_violation: { severity: 'high', expectedWaapDetection: 'Broken Access Control / untrusted access context (ZTNA / conditional access)', recommendedWaapAction: 'Block; require managed device, MFA and trusted location' },
     benign: { severity: 'info', expectedWaapDetection: 'Allowed application traffic', recommendedWaapAction: 'Allow and observe' }
   };
   return map[scenario] || map.benign;
@@ -365,6 +376,10 @@ function buildDemoResponse(routeKey, scenario, query, body, apiFlow) {
         quarantined: false, sentToSandbox: false,
         note: malicious ? 'EICAR es el archivo de test estándar de antivirus; inofensivo.' : undefined };
     }
+    case 'admin/console':
+      return { ...base, portal: 'BIVA Admin', accessGranted: scenario !== 'access_violation',
+        requires: 'dispositivo administrado + MFA + ubicación confiable',
+        note: scenario === 'access_violation' ? 'Un proxy ZTNA / de acceso condicional bloquearía este acceso.' : undefined };
     default:
       return base;
   }

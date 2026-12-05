@@ -41,6 +41,11 @@ const SCENARIOS = {
     modern: { method: 'POST', path: '/api/uploads/scan', json: { filename: 'factura.pdf', content: 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' } } },
   data_exposure: { group: 'ai', label: 'Exposición de datos (PII / DLP)',
     modern: { method: 'GET', path: '/api/customers/export' } },
+  // Acceso / ZTNA — contexto de acceso a un portal privilegiado
+  access_untrusted: { group: 'access', label: 'Acceso no confiable (ZTNA)',
+    modern: { method: 'POST', path: '/api/admin/console', json: { user: 'admin' } } }, // sin headers de confianza → untrusted
+  impossible_travel: { group: 'access', label: 'Viaje imposible (ZTNA)',
+    modern: { method: 'GET', path: '/api/admin/console', headers: { 'X-Device-Posture': 'managed', 'X-Geo-Trust': 'trusted', 'X-Mfa': 'passed', 'X-Access-Pattern': 'impossible-travel' } } },
 };
 
 // User-agents de navegador reales, para el bot que imita humano (evade filtros por UA).
@@ -93,6 +98,8 @@ const META = {
   scraping:    { owasp: 'API6', pci: '—', sev: 'medium', risk: 'Extracción masiva de datos', mitre: 'T1119' },
   scanner:     { owasp: 'A05', pci: '—', sev: 'low', risk: 'Reconocimiento automatizado', mitre: 'T1595' },
   advanced_bot:{ owasp: 'API6', pci: '—', sev: 'medium', risk: 'Automatización evasiva (imita humano)', mitre: 'T1071' },
+  access_untrusted: { owasp: 'A01 Broken Access', pci: '7.2 / 8.3', sev: 'high', risk: 'Acceso privilegiado desde dispositivo/ubicación no confiable', mitre: 'T1078' },
+  impossible_travel: { owasp: 'A07 Auth Failures', pci: '8.3', sev: 'high', risk: 'Sesión desde ubicaciones imposibles (cuenta comprometida)', mitre: 'T1078' },
 };
 
 async function login(base, user) {
@@ -105,7 +112,7 @@ async function login(base, user) {
 
 async function fire(base, spec) {
   if (!base || !spec) return { skipped: true };
-  const opts = { method: spec.method, headers: { 'X-Demo-Attacker': 'biva-console' } };
+  const opts = { method: spec.method, headers: { 'X-Demo-Attacker': 'biva-console', ...(spec.headers || {}) } };
   if (spec.json) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(spec.json); }
   else if (spec.form) { opts.headers['Content-Type'] = 'application/x-www-form-urlencoded'; opts.body = new URLSearchParams(spec.form).toString(); }
   if (spec.loginAs) { const t = await login(base, spec.loginAs); if (t) opts.headers['Authorization'] = 'Bearer ' + t; }
@@ -155,6 +162,7 @@ function resolve(names) {
     else if (n === 'waf') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'waf'));
     else if (n === 'api') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'api'));
     else if (n === 'ai') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'ai'));
+    else if (n === 'access') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'access'));
     else if (n === 'bots') out.push(...Object.keys(BOTS));
     else out.push(n);
   }

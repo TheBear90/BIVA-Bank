@@ -84,7 +84,30 @@ function analyzeApiFlow(routeKey, headers, query, body) {
   return out;
 }
 
+// Evaluación de contexto de acceso para rutas privilegiadas (ZTNA / acceso
+// condicional). Un proxy ZTNA decide por device posture, ubicación y MFA. Acá la
+// app refleja ese contexto desde headers de demo, de forma inerte.
+const PRIVILEGED = new Set(['admin/console']);
+
+function analyzeAccess(routeKey, headers) {
+  const out = { risk: null, detail: null, context: {} };
+  if (!PRIVILEGED.has(routeKey)) return out;
+  const h = headers || {};
+  const posture = (h['x-device-posture'] || 'unmanaged').toLowerCase();
+  const geo = (h['x-geo-trust'] || 'untrusted').toLowerCase();
+  const mfa = (h['x-mfa'] || 'none').toLowerCase();
+  const pattern = (h['x-access-pattern'] || '').toLowerCase();
+  out.context = { posture, geo, mfa, pattern };
+  const reasons = [];
+  if (posture !== 'managed') reasons.push('dispositivo no administrado');
+  if (geo !== 'trusted') reasons.push('ubicación no confiable');
+  if (mfa !== 'passed') reasons.push('sin MFA');
+  if (pattern === 'impossible-travel') reasons.push('viaje imposible');
+  if (reasons.length) { out.risk = 'access_violation'; out.detail = 'Acceso privilegiado desde contexto no confiable: ' + reasons.join(', ') + '.'; }
+  return out;
+}
+
 module.exports = {
   DEMO_USERS, TEST_CARDS, issueToken, decodeToken, accountOwner, referencedAccount,
-  analyzeApiFlow, PROTECTED,
+  analyzeApiFlow, analyzeAccess, PROTECTED, PRIVILEGED,
 };

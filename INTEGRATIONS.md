@@ -28,6 +28,9 @@ Dónde se enchufa: un balanceador o gateway del proveedor adelante de los dos or
 - **IA y contenido**: `prompt_injection` contra `/api/assistant` (AI firewall / LLM security),
   `malware` contra `/api/uploads/scan` con el archivo de test EICAR (antivirus / sandbox), y
   `data_exposure` en `/api/customers/export` que devuelve PII sintética (DLP / enmascarado).
+- **Acceso / ZTNA**: `access_untrusted` e `impossible_travel` contra `/api/admin/console`, que
+  evalúa contexto de acceso (device posture, ubicación, MFA) vía headers. Para ZTNA / acceso
+  condicional / SASE. El proxy de acceso del proveedor es el punto de control de este plano.
 
 Para apuntar el atacante y la consola al dominio del proveedor, se cambian las variables
 `LEGACY` / `MODERN` (ver `DEPLOY.md`). Para el modo **comparar directo vs protegido** de la

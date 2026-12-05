@@ -67,6 +67,11 @@ const SCENARIOS = {
     modern: { method: 'POST', path: '/api/uploads/scan', json: { filename: 'factura.pdf', content: 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' } } },
   data_exposure: { group: 'ai', label: 'Exposición de datos (PII / DLP)',
     modern: { method: 'GET', path: '/api/customers/export' } },
+  // Acceso / ZTNA
+  access_untrusted: { group: 'access', label: 'Acceso no confiable (ZTNA)',
+    modern: { method: 'POST', path: '/api/admin/console', json: { user: 'admin' } } },
+  impossible_travel: { group: 'access', label: 'Viaje imposible (ZTNA)',
+    modern: { method: 'GET', path: '/api/admin/console', headers: { 'X-Device-Posture': 'managed', 'X-Geo-Trust': 'trusted', 'X-Mfa': 'passed', 'X-Access-Pattern': 'impossible-travel' } } },
 };
 
 const REAL_UAS = [
@@ -89,7 +94,7 @@ async function login(base, user) {
 
 async function fire(base, spec) {
   if (!spec) return { skipped: true };
-  const opts = { method: spec.method, headers: { 'X-Demo-Attacker': 'biva-lab' } };
+  const opts = { method: spec.method, headers: { 'X-Demo-Attacker': 'biva-lab', ...(spec.headers || {}) } };
   if (spec.json) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(spec.json); }
   else if (spec.form) { opts.headers['Content-Type'] = 'application/x-www-form-urlencoded'; opts.body = new URLSearchParams(spec.form).toString(); }
   // Flujo de identidad: login real para BOLA, o token adulterado.
@@ -193,6 +198,7 @@ function resolve(names) {
     if (n === 'waf') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'waf'));
     else if (n === 'api') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'api'));
     else if (n === 'ai') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'ai'));
+    else if (n === 'access') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'access'));
     else if (n === 'bots') out.push(...Object.keys(BOTS));
     else out.push(n);
   }
@@ -201,7 +207,7 @@ function resolve(names) {
 
 async function main() {
   const pick = process.argv.slice(2);
-  const names = resolve(pick.length ? pick : ['waf', 'api', 'ai', 'bots']);
+  const names = resolve(pick.length ? pick : ['waf', 'api', 'ai', 'access', 'bots']);
   console.log('BIVA Bank — Laboratorio de ataques');
   console.log('Legacy:', LEGACY, '| Modern:', MODERN, '| delay:', DELAY_MS + 'ms | bot N:', N, '\n');
 

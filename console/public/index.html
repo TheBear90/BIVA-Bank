@@ -121,6 +121,7 @@
       <button data-run="waf">WAF (firmas)</button>
       <button data-run="api">API Protection</button>
       <button data-run="ai">IA y contenido</button>
+      <button data-run="access">Acceso / ZTNA</button>
       <button data-run="bots">Bot Mitigation</button>
       <span style="flex:1"></span>
       <span style="font-size:12px;color:var(--tx2)">Intensidad:</span>
@@ -169,6 +170,7 @@ const INDIVIDUAL = [
   ['sqli','SQLi'],['xss','XSS'],['traversal','Traversal'],['cmdi','CmdInj'],
   ['ssrf','SSRF'],['recon','Recon'],['api_abuse','API abuse'],['broken_auth','Broken auth'],['bola','BOLA'],['token_tamper','Token adulterado'],
   ['prompt_injection','Prompt injection'],['malware','Malware (EICAR)'],['data_exposure','PII / DLP'],
+  ['access_untrusted','Acceso no confiable'],['impossible_travel','Viaje imposible'],
   ['credential_stuffing','Cred. stuffing'],['enumeration','Enumeración'],['carding','Carding'],['scraping','Scraping'],['scanner','Scanner'],['advanced_bot','Bot avanzado'],
 ];
 const $ = (id) => document.getElementById(id);
