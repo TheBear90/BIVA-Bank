@@ -72,6 +72,29 @@ const BOTS = {
     modern: (i) => ({ method: 'GET', path: ['/api/accounts/search?product=savings', '/api/transactions', '/api/products/search?q=plazo-fijo'][i % 3], ua: REAL_UAS[i % REAL_UAS.length], human: true }) },
 };
 
+// Riesgo de negocio y cumplimiento por escenario (para la vista ejecutiva y el SOC).
+const META = {
+  sqli:        { owasp: 'A03 Injection', pci: '6.2.4', sev: 'high', risk: 'Fuga o alteración de datos de cuentas', mitre: 'T1190' },
+  xss:         { owasp: 'A03 Injection', pci: '6.2.4', sev: 'high', risk: 'Robo de sesión de clientes', mitre: 'T1059' },
+  traversal:   { owasp: 'A01/A05', pci: '6.2.4', sev: 'high', risk: 'Lectura de archivos del servidor', mitre: 'T1083' },
+  cmdi:        { owasp: 'A03 Injection', pci: '6.2.4', sev: 'high', risk: 'Ejecución remota / toma del servidor', mitre: 'T1059' },
+  ssrf:        { owasp: 'A10 SSRF', pci: '6.2.4', sev: 'high', risk: 'Acceso a servicios internos / metadata cloud', mitre: 'T1190' },
+  recon:       { owasp: 'A05 Misconfig', pci: '6.2.4', sev: 'medium', risk: 'Exposición de rutas y archivos sensibles', mitre: 'T1595' },
+  api_abuse:   { owasp: 'API6 Business Flows', pci: '6.2.4', sev: 'medium', risk: 'Abuso de lógica de negocio / campos sensibles', mitre: 'T1565' },
+  broken_auth: { owasp: 'API2 Broken Auth', pci: '8.3', sev: 'high', risk: 'Acceso a API sin autenticar', mitre: 'T1078' },
+  bola:        { owasp: 'API1 BOLA', pci: '7.2', sev: 'high', risk: 'Acceso a cuentas de otros clientes', mitre: 'T1078' },
+  token_tamper:{ owasp: 'API2 Broken Auth', pci: '8.3', sev: 'high', risk: 'Suplantación por token adulterado', mitre: 'T1606' },
+  prompt_injection: { owasp: 'LLM01 Prompt Injection', pci: '—', sev: 'high', risk: 'Manipulación del asistente / fuga de datos vía IA', mitre: 'T1566' },
+  malware:     { owasp: '—', pci: '5.2', sev: 'high', risk: 'Carga de archivo malicioso', mitre: 'T1105' },
+  data_exposure: { owasp: 'API3 Data Exposure', pci: '3.4 / 4.2', sev: 'medium', risk: 'Exposición de datos de tarjeta / PII', mitre: 'T1530' },
+  credential_stuffing: { owasp: 'API2 / ATO', pci: '8.3', sev: 'high', risk: 'Toma de cuentas (ATO)', mitre: 'T1110' },
+  enumeration: { owasp: 'API1', pci: '7.2', sev: 'medium', risk: 'Enumeración de clientes', mitre: 'T1589' },
+  carding:     { owasp: 'API6', pci: '—', sev: 'high', risk: 'Prueba de tarjetas robadas (carding)', mitre: 'T1110.004' },
+  scraping:    { owasp: 'API6', pci: '—', sev: 'medium', risk: 'Extracción masiva de datos', mitre: 'T1119' },
+  scanner:     { owasp: 'A05', pci: '—', sev: 'low', risk: 'Reconocimiento automatizado', mitre: 'T1595' },
+  advanced_bot:{ owasp: 'API6', pci: '—', sev: 'medium', risk: 'Automatización evasiva (imita humano)', mitre: 'T1071' },
+};
+
 async function login(base, user) {
   try {
     const r = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: 'demo-only' }) });
@@ -148,12 +171,12 @@ async function run(legacyBase, modernBase, names, opts = {}) {
       const sc = SCENARIOS[name];
       const l = await fire(legacyBase, sc.legacy); await sleep(delay);
       const m = await fire(modernBase, sc.modern); await sleep(delay);
-      rows.push({ kind: sc.group, name, label: sc.label, legacy: verdict(l), modern: verdict(m) });
+      rows.push({ kind: sc.group, name, label: sc.label, meta: META[name] || null, legacy: verdict(l), modern: verdict(m) });
     } else if (BOTS[name]) {
       const bt = BOTS[name];
       const l = bt.both && bt.legacy ? await botBurst(legacyBase, bt.legacy, N, delay) : null;
       const m = bt.modern ? await botBurst(modernBase, bt.modern, N, delay) : null;
-      rows.push({ kind: 'bot', name, label: bt.label, legacy: botVerdict(l), modern: botVerdict(m) });
+      rows.push({ kind: 'bot', name, label: bt.label, meta: META[name] || null, legacy: botVerdict(l), modern: botVerdict(m) });
     }
   }
   return rows;

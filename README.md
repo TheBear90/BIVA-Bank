@@ -233,6 +233,11 @@ las dos apps **server-to-server**, así que no hay problema de CORS y la platafo
   reporte** (HTML para dejar al cliente) y **modo presentador** con el guion en pantalla.
 - Targets por `LEGACY`/`MODERN` (protegido) y `LEGACY_DIRECT`/`MODERN_DIRECT` (origin directo),
   o editables desde la UI.
+- Tres vistas (pestañas): **Ataques** (la tabla comparativa), **Riesgo y cumplimiento**
+  (resumen ejecutivo + mapeo de cada escenario a OWASP / PCI-DSS 4.0 y al riesgo de negocio,
+  con estado expuesto/cubierto — para C-level) y **SOC · detección y respuesta** (deriva
+  incidentes de la corrida y simula el flujo SIEM/SOAR: detección → correlación → respuesta
+  automática → ticket, con MTTR — para operaciones).
 
 Local: `http://localhost:8083`. En Render se despliega como tercer servicio (ver `render.yaml`).
 

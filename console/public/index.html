@@ -54,6 +54,22 @@
   details.guion{margin-bottom:14px}
   details.guion summary{cursor:pointer;color:var(--ac);font-size:13px}
   details.guion ol{color:var(--tx2);font-size:13px;line-height:1.7;margin:10px 0 0}
+  .tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--bd)}
+  .tab{padding:9px 16px;font-size:13px;color:var(--tx2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab:hover{color:var(--tx)}
+  .tab.active{color:var(--ac);border-bottom-color:var(--ac);font-weight:600}
+  .ctag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:5px;background:var(--bg3);border:1px solid var(--bd);color:var(--tx2);margin:2px 3px 2px 0}
+  .st-exp{color:#f5a0a0;font-weight:600}.st-cov{color:#6fe0a8;font-weight:600}
+  .alert{background:var(--bg2);border:1px solid var(--bd);border-left-width:3px;border-radius:8px;padding:12px 14px;margin-bottom:10px}
+  .alert.high{border-left-color:var(--bad)}.alert.medium{border-left-color:var(--amber)}.alert.low{border-left-color:var(--tx3)}
+  .alert .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .alert .ti{font-weight:600}
+  .sev{font-size:10px;text-transform:uppercase;letter-spacing:.6px;padding:2px 8px;border-radius:5px}
+  .sev.high{background:rgba(242,92,92,.16);color:#f5a0a0}.sev.medium{background:rgba(240,169,48,.16);color:#f0c070}.sev.low{background:var(--bg3);color:var(--tx3)}
+  .pb{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;font-size:12px;color:var(--tx2)}
+  .pb .step{background:var(--bg3);border:1px solid var(--bd);border-radius:6px;padding:4px 9px}
+  .pb .step b{color:var(--tx)}
+  .soc-ok{background:rgba(34,201,124,.1);border:1px solid rgba(34,201,124,.3);color:#6fe0a8;border-radius:10px;padding:16px;text-align:center}
 </style>
 </head>
 <body>
@@ -115,6 +131,13 @@
     <div class="chips" id="chips"></div>
   </div>
 
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-view="attacks">Ataques</div>
+    <div class="tab" data-view="risk">Riesgo y cumplimiento</div>
+    <div class="tab" data-view="soc">SOC · detección y respuesta</div>
+  </div>
+
+  <div id="view-attacks">
   <div class="metrics" id="metrics" style="display:none">
     <div class="metric"><div class="l">Escenarios</div><div class="v" id="m-scen">—</div></div>
     <div class="metric"><div class="l">Pasaron (sin protección)</div><div class="v" id="m-pass" style="color:var(--bad)">—</div></div>
@@ -135,6 +158,10 @@
     Con <b>Comparar</b> activado, cada ataque se dispara al origin directo y al dominio protegido a la vez.
     Payloads inertes, datos sintéticos.
   </div>
+  </div><!-- view-attacks -->
+
+  <div id="view-risk" style="display:none"></div>
+  <div id="view-soc" style="display:none"></div>
 </main>
 
 <script>
@@ -224,7 +251,7 @@ async function run(scenarios){
         targets:t.protected, directTargets:t.direct }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error||'error');
-    lastRun = j; renderRows(j); $('export').disabled = false;
+    lastRun = j; renderRows(j); renderRisk(j); renderSoc(j); $('export').disabled = false;
     const s = j.summary||{};
     statusEl.textContent = `Listo · ${s.scenarios} escenarios · ${s.blocked} bloqueados/mitigados · ${s.passed} pasaron · latencia prom ${s.avgMs||'—'} ms.`;
   } catch(e) {
@@ -234,6 +261,83 @@ async function run(scenarios){
     running = false;
     document.querySelectorAll('button[data-run]').forEach(b=>b.disabled=false);
   }
+}
+
+// ── Tabs ──
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); t.classList.add('active');
+  const v = t.dataset.view;
+  $('view-attacks').style.display = v==='attacks'?'block':'none';
+  $('view-risk').style.display = v==='risk'?'block':'none';
+  $('view-soc').style.display = v==='soc'?'block':'none';
+});
+
+// Estado agregado de un conjunto de celdas: passed gana, luego blocked, luego na.
+function agg(cells){ cells=cells.filter(Boolean); if(cells.some(c=>c.state==='passed'))return'passed'; if(cells.some(c=>c.state==='blocked'))return'blocked'; return'na'; }
+function rowStates(r, compare){
+  if (compare) return { direct: agg([r.direct.legacy, r.direct.modern]), prot: agg([r.legacy, r.modern]) };
+  return { direct: agg([r.legacy, r.modern]), prot: null };
+}
+
+// ── Vista Riesgo y cumplimiento ──
+function renderRisk(j){
+  const compare = j.compare;
+  let exp=0, cov=0; const controls = new Set();
+  const rows = j.rows.map(r=>{
+    const m = r.meta||{}; const st = rowStates(r, compare);
+    if (m.owasp && m.owasp!=='—') controls.add('OWASP '+m.owasp);
+    if (m.pci && m.pci!=='—') controls.add('PCI '+m.pci);
+    let status;
+    if (compare){
+      if (st.direct==='passed' && st.prot==='blocked'){ status='<span class="st-cov">Expuesto → Cubierto</span>'; cov++; }
+      else if (st.direct==='passed'){ status='<span class="st-exp">Expuesto</span>'; exp++; }
+      else { status='<span class="st-cov">Cubierto</span>'; cov++; }
+    } else {
+      if (st.direct==='passed'){ status='<span class="st-exp">Expuesto</span>'; exp++; }
+      else if (st.direct==='blocked'){ status='<span class="st-cov">Cubierto</span>'; cov++; }
+      else status='<span style="color:var(--tx3)">n/a</span>';
+    }
+    return `<tr><td>${r.label}</td><td style="color:var(--tx2)">${m.risk||'—'}</td>
+      <td><span class="ctag">${m.owasp||'—'}</span></td><td><span class="ctag">${m.pci&&m.pci!=='—'?'PCI '+m.pci:'—'}</span></td><td>${status}</td></tr>`;
+  }).join('');
+  $('view-risk').innerHTML = `
+    <div class="panel"><h3>Resumen ejecutivo</h3>
+      <p style="margin:0;color:var(--tx2)">De ${j.rows.length} escenarios probados, <b class="st-exp">${exp} quedaron expuestos</b> y <b class="st-cov">${cov} cubiertos</b>${compare?' por la plataforma de seguridad':''}.</p>
+      <div style="margin-top:10px">Controles tocados: ${[...controls].map(c=>`<span class="ctag">${c}</span>`).join('')||'—'}</div>
+    </div>
+    <table><thead><tr><th>Escenario</th><th>Riesgo de negocio</th><th>OWASP</th><th>PCI-DSS</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="note">Mapeo orientativo a OWASP (Top 10 / API / LLM) y PCI-DSS 4.0. "Expuesto" = el ataque llegó al backend sin protección; "Cubierto" = la plataforma lo detuvo.</div>`;
+}
+
+// ── Vista SOC (detección y respuesta) ──
+function renderSoc(j){
+  const compare = j.compare; let inc=0;
+  const alerts = j.rows.map(r=>{
+    const m=r.meta||{}; const st=rowStates(r, compare);
+    const reached = st.direct==='passed';            // llegó al backend = incidente
+    const containedPerimeter = compare && st.prot==='blocked';
+    if (!reached) return '';
+    inc++;
+    const sev = m.sev||'medium';
+    const incId = 'INC-' + (4200 + Math.floor(Math.random()*800));
+    return `<div class="alert ${sev}"><div class="top"><span class="ti">${r.label}</span><span class="sev ${sev}">${sev}</span></div>
+      <div style="color:var(--tx2);font-size:13px;margin-top:4px">${m.risk||''} · MITRE ${m.mitre||'—'} · ${m.owasp||''}</div>
+      <div class="pb">
+        <span class="step"><b>1. Detección</b> log/WAAP · firma=${r.name}</span>
+        <span class="step"><b>2. Correlación</b> SIEM agrupa por origen</span>
+        <span class="step"><b>3. Respuesta auto</b> ${sev==='high'?'bloqueo de origen + revocación de sesión':'rate-limit + watchlist'}</span>
+        <span class="step"><b>4. Ticket</b> SOAR abre ${incId}${containedPerimeter?' (ya contenido en perímetro)':''}</span>
+      </div></div>`;
+  }).join('');
+  const crit = j.rows.filter(r=>rowStates(r,compare).direct==='passed' && (r.meta||{}).sev==='high').length;
+  $('view-soc').innerHTML = inc===0
+    ? `<div class="soc-ok">Sin incidentes en el backend. La plataforma de seguridad bloqueó los ataques en el perímetro, antes de que el SOC tenga que intervenir.</div>`
+    : `<div class="metrics"><div class="metric"><div class="l">Incidentes</div><div class="v">${inc}</div></div>
+         <div class="metric"><div class="l">Críticos</div><div class="v" style="color:var(--bad)">${crit}</div></div>
+         <div class="metric"><div class="l">Auto-contenidos</div><div class="v" style="color:var(--ok)">${inc}</div></div>
+         <div class="metric"><div class="l">MTTR estimado</div><div class="v">&lt; 1 min</div></div></div>
+       ${alerts}
+       <div class="note">Flujo simulado de SIEM/SOAR a partir de los logs de las apps. Cada incidente dispara un playbook de respuesta automática. En la demo real, esto corre en tu plataforma de SecOps.</div>`;
 }
 
 document.querySelectorAll('button[data-run]').forEach(b => b.onclick = () => run([b.dataset.run]));
