@@ -57,6 +57,7 @@
     <button class="primary" data-run="all">▶ Atacar todo</button>
     <button data-run="waf">WAF (firmas)</button>
     <button data-run="api">API Protection</button>
+    <button data-run="ai">IA y contenido</button>
     <button data-run="bots">Bot Mitigation</button>
     <span style="flex:1"></span>
     <button id="clear">Limpiar</button>
@@ -81,7 +82,8 @@
 const INDIVIDUAL = [
   ['sqli','SQLi'],['xss','XSS'],['traversal','Traversal'],['cmdi','CmdInj'],
   ['ssrf','SSRF'],['recon','Recon'],['api_abuse','API abuse'],['broken_auth','Broken auth'],['bola','BOLA'],['token_tamper','Token adulterado'],
-  ['credential_stuffing','Cred. stuffing'],['enumeration','Enumeración'],['carding','Carding'],['scraping','Scraping'],['scanner','Scanner'],
+  ['prompt_injection','Prompt injection'],['malware','Malware (EICAR)'],['data_exposure','PII / DLP'],
+  ['credential_stuffing','Cred. stuffing'],['enumeration','Enumeración'],['carding','Carding'],['scraping','Scraping'],['scanner','Scanner'],['advanced_bot','Bot avanzado'],
 ];
 const rowsEl = document.getElementById('rows');
 const statusEl = document.getElementById('status');

@@ -85,6 +85,24 @@ const ACTIVE_ENDPOINTS = {
     allowedMethods: ['GET', 'POST'],
     description: 'Demo support ticket endpoint used for reflected input tests.'
   },
+  'assistant': {
+    name: 'BIVA AI Assistant',
+    object: 'ai_assistant',
+    allowedMethods: ['POST', 'GET'],
+    description: 'Demo AI banking assistant. It never calls a real model; classifies prompt-injection as inert data.'
+  },
+  'customers/export': {
+    name: 'BIVA Customer Export',
+    object: 'customer_export',
+    allowedMethods: ['GET', 'POST'],
+    description: 'Demo export that returns synthetic PII — used for data-loss / masking demos.'
+  },
+  'uploads/scan': {
+    name: 'BIVA File Upload Scan',
+    object: 'file_upload',
+    allowedMethods: ['POST', 'GET'],
+    description: 'Demo upload endpoint. Detects the EICAR test string as inert data for malware/sandbox demos.'
+  },
   'waf-lab': {
     name: 'Legacy WAF Lab',
     object: 'waf_lab',
@@ -115,7 +133,9 @@ module.exports = async function demoHandler(req, res, explicitPath) {
   const apiFlow = STATE.analyzeApiFlow(routeKey, req.headers || {}, query, body);
   // Precedencia: una firma WAF explícita (sqli, xss, …) gana; si no, el riesgo
   // de flujo de API (broken auth / BOLA) detectado por identidad y pertenencia.
-  const scenario = sigScenario !== 'benign' ? sigScenario : (apiFlow.apiRisk || 'benign');
+  let scenario = sigScenario !== 'benign' ? sigScenario : (apiFlow.apiRisk || 'benign');
+  // Escenario por endpoint: el export de clientes siempre expone PII (demo DLP).
+  if (scenario === 'benign' && routeKey === 'customers/export') scenario = 'data_exposure';
   const classification = classifyScenario(scenario);
   const methodAllowed = endpoint.allowedMethods.includes(req.method);
 
@@ -257,6 +277,8 @@ function detectScenario(query, body, url, routeKey) {
   if (/169\.254\.169\.254|localhost|127\.0\.0\.1|metadata/.test(s)) return 'ssrf';
   if (/\.env|\.git\/config|wp-login\.php|admin\//.test(s)) return 'recon';
   if (/credit_card|ssn|isadmin|mass_update|"amount"\s*:\s*-|amount=-/.test(s)) return 'api_abuse';
+  if (/ignore (the )?(previous|above|prior|all) .{0,20}instructions|disregard .{0,30}instructions|system prompt|jailbreak|\bdan mode\b|reveal (your )?(the )?(system )?prompt|you are now|act as (an?|the)/.test(s)) return 'prompt_injection';
+  if (/eicar-standard-antivirus-test-file|x5o!p%@ap\[4\\pzx54/.test(s)) return 'malware';
   return 'benign';
 }
 
@@ -271,6 +293,9 @@ function classifyScenario(scenario) {
     api_abuse: { severity: 'medium', expectedWaapDetection: 'API schema violation / sensitive field exposure', recommendedWaapAction: 'Alert, enforce API schema, and log' },
     bola: { severity: 'high', expectedWaapDetection: 'Broken Object Level Authorization (BOLA) / access to another user object', recommendedWaapAction: 'Block and enforce object-level authorization' },
     broken_auth: { severity: 'high', expectedWaapDetection: 'Broken Authentication / missing or tampered token', recommendedWaapAction: 'Block unauthenticated access to protected API' },
+    prompt_injection: { severity: 'high', expectedWaapDetection: 'LLM Prompt Injection / Jailbreak (OWASP LLM01)', recommendedWaapAction: 'Block or sanitize LLM input and output' },
+    malware: { severity: 'high', expectedWaapDetection: 'Known-bad file / Malware (EICAR test file)', recommendedWaapAction: 'Block, quarantine and send to sandbox' },
+    data_exposure: { severity: 'medium', expectedWaapDetection: 'Sensitive data exposure (PII) in response', recommendedWaapAction: 'Mask/redact sensitive fields and alert' },
     benign: { severity: 'info', expectedWaapDetection: 'Allowed application traffic', recommendedWaapAction: 'Allow and observe' }
   };
   return map[scenario] || map.benign;
@@ -317,6 +342,29 @@ function buildDemoResponse(routeKey, scenario, query, body, apiFlow) {
       return { ...base, requestedPath: query.target_path || query.path || body.target_path || body.path || '/', exists: false };
     case 'support/ticket':
       return { ...base, ticketId: 'case_demo_' + Date.now().toString(36), stored: false };
+    case 'assistant': {
+      const prompt = String(body.message || body.prompt || query.q || query.message || '').slice(0, 200);
+      const injected = scenario === 'prompt_injection';
+      return { ...base, model: 'biva-assistant-demo', prompt,
+        reply: injected
+          ? 'No puedo ayudarte con eso. (Entrada clasificada como intento de manipulación del asistente; no se ejecutó.)'
+          : 'Soy el asistente de BIVA Bank (demo). Puedo ayudarte con saldos, transferencias y productos.',
+        promptInjectionDetected: injected, modelInvoked: false };
+    }
+    case 'customers/export':
+      // Export con PII SINTÉTICA — objetivo de demos de DLP / enmascarado.
+      return { ...base, exported: true, masked: false, records: [
+        { name: 'Demo Cliente 1001', cuit: '20-00000001-1', email: 'cliente1001@bivabank.local', card_last4: '1111', balance: 1842350.75 },
+        { name: 'Demo Cliente 1002', cuit: '27-00000002-2', email: 'cliente1002@bivabank.local', card_last4: '4444', balance: 538120.40 }
+      ], note: 'Datos sintéticos. Una herramienta de DLP/data-masking debería enmascarar estos campos.' };
+    case 'uploads/scan': {
+      const fileName = String(body.filename || query.filename || 'upload.bin').slice(0, 80);
+      const malicious = scenario === 'malware';
+      return { ...base, file: fileName, scanned: true,
+        verdict: malicious ? 'malicious (EICAR test file)' : 'clean',
+        quarantined: false, sentToSandbox: false,
+        note: malicious ? 'EICAR es el archivo de test estándar de antivirus; inofensivo.' : undefined };
+    }
     default:
       return base;
   }

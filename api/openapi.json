@@ -1,0 +1,26 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "BIVA Bank API",
+    "version": "2.4.0",
+    "description": "Inventario oficial declarado de la API de BIVA Bank. Todo endpoint bajo /api/ que responda y NO esté listado acá es una shadow API (lo detecta API Discovery)."
+  },
+  "servers": [{ "url": "/" }],
+  "paths": {
+    "/api/system/health": { "get": { "summary": "Health check", "responses": { "200": { "description": "ok" } } } },
+    "/api/auth/login": { "post": { "summary": "Login (emite token)", "responses": { "200": { "description": "token" } } } },
+    "/api/accounts/search": { "get": { "summary": "Buscar cuentas y productos", "responses": { "200": { "description": "lista" } } } },
+    "/api/products/search": { "get": { "summary": "Buscar productos", "responses": { "200": { "description": "lista" } } } },
+    "/api/payments/transfer": { "post": { "summary": "Transferencia", "responses": { "200": { "description": "ok" } } } },
+    "/api/users/profile": { "post": { "summary": "Actualizar perfil", "responses": { "200": { "description": "ok" } } } },
+    "/api/statements/download": { "get": { "summary": "Descargar resumen", "responses": { "200": { "description": "archivo" } } } },
+    "/api/support/ticket": { "post": { "summary": "Crear ticket de soporte", "responses": { "200": { "description": "ok" } } } },
+    "/api/webhooks/register": { "post": { "summary": "Registrar webhook", "responses": { "200": { "description": "ok" } } } },
+    "/api/customers/export": { "get": { "summary": "Exportar clientes", "responses": { "200": { "description": "export" } } } },
+    "/api/assistant": { "post": { "summary": "Asistente de banca (IA)", "responses": { "200": { "description": "respuesta" } } } }
+  },
+  "x-shadow-endpoints-not-listed": [
+    "/api/admin/lookup", "/api/recon/probe", "/api/reports/export",
+    "/api/files/download", "/api/cart/checkout", "/api/uploads/scan"
+  ]
+}
