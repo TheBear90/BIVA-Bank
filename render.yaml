@@ -28,3 +28,23 @@ services:
     dockerfilePath: ./server/Dockerfile
     dockerContext: .
     healthCheckPath: /api/system/health
+
+  # Consola de seguridad F5: ataca las dos apps a la vez y compara.
+  - type: web
+    name: biva-console
+    runtime: docker
+    plan: free
+    dockerfilePath: ./console/Dockerfile
+    dockerContext: ./console
+    healthCheckPath: /api/health
+    envVars:
+      - key: LEGACY
+        fromService:
+          type: web
+          name: biva-legacy
+          property: host
+      - key: MODERN
+        fromService:
+          type: web
+          name: biva-modern
+          property: host

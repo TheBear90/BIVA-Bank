@@ -27,6 +27,20 @@ services:
       - "8080:8080"
     restart: unless-stopped
 
+  # Consola de seguridad F5: UI web que ataca legacy y modern a la vez y compara.
+  #   http://localhost:8083
+  console:
+    build: ./console
+    container_name: biva-console
+    environment:
+      LEGACY: http://legacy:8081
+      MODERN: http://modern:8080
+      PORT: "8083"
+    ports:
+      - "8083:8083"
+    depends_on: [legacy, modern]
+    restart: unless-stopped
+
   # Tráfico legítimo continuo (línea base de "buenos"). Opcional.
   traffic:
     build: ./traffic

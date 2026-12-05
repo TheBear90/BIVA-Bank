@@ -40,6 +40,12 @@ server/                    # Contenedor de la app moderna (reusa /api sin cambio
   server.js                #   sirve index.html y enruta /api/* al handler de Vercel
   Dockerfile
 
+console/                   # Consola de seguridad F5 (tercera web)
+  server.js                #   backend: dispara ataques a las dos apps server-to-server
+  engine.js                #   motor de escenarios (WAF + API + bots)
+  public/index.html        #   UI: botones por grupo/ataque y tabla comparativa
+  Dockerfile
+
 attacker/                  # Laboratorio de ataques (runner externo, comparativo)
   run.js                   #   mismas clases de ataque contra Legacy y Modern + Bot Defense
   Dockerfile
@@ -72,6 +78,7 @@ docker compose up -d --build
 |---|---|---|
 | BIVA Legacy | http://localhost:8081 | Monolito PHP (ingreso: `demo` / `demo`) |
 | BIVA Modern | http://localhost:8080 | API + SPA |
+| Consola F5 | http://localhost:8083 | Ataca las dos a la vez y compara (UI web) |
 
 Generar el evento de ataque (a mano, cuando lo necesites en la demo):
 
@@ -202,6 +209,20 @@ Bot Defense y API Discovery. El generador de tráfico recorre toda la superficie
 Discovery arme el inventario completo.
 
 ---
+
+## Consola de seguridad (`console/`)
+
+Tercera web, para manejar la demo desde el navegador sin terminal. Tiene backend:
+el navegador habla solo con la consola (same-origin) y la consola dispara los ataques a
+las dos apps **server-to-server**, así que no hay problema de CORS y F5 XC ve el status real.
+
+- Botones por grupo (WAF, API Protection, Bot Defense) y por ataque individual, más
+  "Atacar todo".
+- Tabla comparativa en vivo: cada ataque contra Legacy y contra Modern, lado a lado.
+  Verde = bloqueado/mitigado por F5; rojo = pasó al backend.
+- Targets configurables por `LEGACY` / `MODERN` (las URLs de Render, o el dominio de F5 XC).
+
+Local: `http://localhost:8083`. En Render se despliega como tercer servicio (ver `render.yaml`).
 
 ## Despliegue
 
