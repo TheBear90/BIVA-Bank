@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 60" width="270" height="60" role="img" aria-label="BIVA Bank">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d5a99"/><stop offset="1" stop-color="#0a3f70"/></linearGradient></defs>
+<rect x="2" y="2" width="56" height="56" rx="14" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 -3) scale(0.92)"><path d="M24 17 V47"/><path d="M24 17 H34 a8 8 0 0 1 0 15.5 H24"/><path d="M24 32 H36 a8.5 8.5 0 0 1 0 15 H24"/></g><circle cx="40.5" cy="17.5" r="2.2" fill="#4f8ef7"/>
+<text x="72" y="33" font-family="'Segoe UI',Arial,Helvetica,sans-serif" font-size="30" font-weight="700" letter-spacing="1.5" fill="#0a3f70">BIVA</text>
+<text x="73" y="49" font-family="'Segoe UI',Arial,Helvetica,sans-serif" font-size="12.5" font-weight="500" letter-spacing="6" fill="#6b7a8c">BANK</text>
+<line x1="176" y1="16" x2="176" y2="44" stroke="#0a3f70" stroke-opacity="0.25"/>
+<text x="186" y="27" font-family="'Segoe UI',Arial,sans-serif" font-size="9.5" font-weight="600" letter-spacing="1.5" fill="#6b7a8c">BANCA</text>
+<text x="186" y="40" font-family="'Segoe UI',Arial,sans-serif" font-size="9.5" font-weight="600" letter-spacing="1.5" fill="#6b7a8c">DIGITAL</text>
+</svg>

@@ -1,22 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>BIVA Bank — Digital Banking Platform</title>
+<link rel="icon" type="image/svg+xml" href="/brand/biva-mark.svg"/>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet"/>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   :root{
-    --bg:#0d0f14;
-    --bg2:#13161d;
-    --bg3:#1a1e28;
-    --bg4:#222736;
-    --border:#2a2f3e;
-    --border2:#353c52;
-    --text:#e8eaf0;
-    --text2:#9aa0b4;
-    --text3:#5c6278;
+    --bg:#0a0e18;
+    --bg2:#111827;
+    --bg3:#172033;
+    --bg4:#1f2a40;
+    --border:#243049;
+    --border2:#30405f;
+    --text:#eaedf5;
+    --text2:#9aa4bd;
+    --text3:#5f6a85;
     --accent:#4f8ef7;
     --accent2:#3d7bf0;
     --green:#22c97c;
@@ -33,13 +34,18 @@
   /* SIDEBAR */
   .sidebar{width:220px;min-width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:0}
   .sidebar-logo{padding:20px 20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
-  .logo-mark{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;font-family:'Playfair Display',serif;flex-shrink:0}
+  .logo-mark{width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .logo-mark svg{width:34px;height:34px;display:block}
   .logo-name{font-size:16px;font-weight:600;letter-spacing:-0.3px}
   .logo-badge{font-size:9px;background:#1c2235;color:var(--accent);border:1px solid #2a3560;border-radius:4px;padding:1px 5px;margin-top:1px}
   .sidebar-section{padding:16px 12px 4px;font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3)}
   .nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;margin:1px 8px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:400;color:var(--text2);transition:all .15s}
   .nav-item:hover{background:var(--bg3);color:var(--text)}
   .nav-item.active{background:rgba(79,142,247,.12);color:var(--accent);font-weight:500}
+  .nav-icon{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .sidebar-section-demo{margin-top:10px;border-top:1px solid var(--border);padding-top:14px;color:var(--amber)}
+  .nav-item-demo{color:var(--text3)}
+  .nav-item-demo:hover{color:var(--text2)}
   .nav-icon{width:18px;text-align:center;font-size:15px;flex-shrink:0}
   .nav-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:10px;font-size:10px;padding:1px 6px;font-weight:600}
   .sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid var(--border)}
@@ -83,7 +89,7 @@
   .card-title{font-size:13px;font-weight:600;color:var(--text)}
   .card-sub{font-size:11px;color:var(--text3);margin-top:2px}
   .bar-chart{display:flex;align-items:flex-end;gap:6px;height:120px}
-  .bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .bar-wrap{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
   .bar{width:100%;border-radius:4px 4px 0 0;background:var(--accent);opacity:.7;transition:opacity .2s;cursor:pointer}
   .bar:hover{opacity:1}
   .bar-label{font-size:9px;color:var(--text3)}
@@ -249,32 +255,31 @@
   <!-- SIDEBAR -->
   <nav class="sidebar">
     <div class="sidebar-logo">
-      <div class="logo-mark">B</div>
+      <div class="logo-mark"><svg viewBox="0 0 64 64" aria-label="BIVA Bank"><defs><linearGradient id="lm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d5a99"/><stop offset="1" stop-color="#0a3f70"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="15" fill="url(#lm)"/><g fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 17 V47"/><path d="M24 17 H34 a8 8 0 0 1 0 15.5 H24"/><path d="M24 32 H36 a8.5 8.5 0 0 1 0 15 H24"/></g><circle cx="44.5" cy="20.5" r="2.4" fill="#4f8ef7"/></svg></div>
       <div>
         <div class="logo-name">BIVA Bank</div>
         <div class="logo-badge">DEMO</div>
       </div>
     </div>
-    <div class="sidebar-section">Overview</div>
-    <div class="nav-item active" onclick="show('dashboard')"><span class="nav-icon">⬛</span><span>Dashboard</span></div>
-    <div class="nav-item" onclick="show('analytics')"><span class="nav-icon">📊</span><span>Analytics</span></div>
-    <div class="sidebar-section">Payments</div>
-    <div class="nav-item" onclick="show('transactions')"><span class="nav-icon">💳</span><span>Transactions</span><span class="nav-badge">3</span></div>
-    <div class="nav-item" onclick="show('payouts')"><span class="nav-icon">📤</span><span>Payouts</span></div>
-    <div class="nav-item" onclick="show('disputes')"><span class="nav-icon">⚠️</span><span>Disputes</span></div>
-    <div class="sidebar-section">Developers</div>
-    <div class="nav-item" onclick="show('api')"><span class="nav-icon">🔌</span><span>API Reference</span></div>
-    <div class="nav-item" onclick="show('webhooks')"><span class="nav-icon">🪝</span><span>Webhooks</span></div>
-    <div class="sidebar-section">Traffic</div>
-    <div class="nav-item" onclick="show('traffic')"><span class="nav-icon">🚦</span><span>Traffic Generator</span></div>
-    <div class="nav-item" onclick="show('attacks')"><span class="nav-icon">🛡️</span><span>WAF Attack Lab</span></div>
-    <div class="sidebar-section">Usuarios & Perfiles</div>
-    <div class="nav-item" onclick="show('profiles')"><span class="nav-icon">👤</span><span>Perfiles</span></div>
-    <div class="nav-item" onclick="show('register')"><span class="nav-icon">📝</span><span>Registro</span></div>
-    <div class="nav-item" onclick="show('activity')"><span class="nav-icon">📡</span><span>Actividad WAAP</span></div>
-    <div class="sidebar-section">Admin</div>
-    <div class="nav-item" onclick="show('users')"><span class="nav-icon">👥</span><span>Users</span></div>
-    <div class="nav-item" onclick="show('settings')"><span class="nav-icon">⚙️</span><span>Settings</span></div>
+    <div class="sidebar-section">General</div>
+    <div class="nav-item active" onclick="show('dashboard')"><svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="11" width="7" height="10" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></svg><span>Inicio</span></div>
+    <div class="nav-item" onclick="show('analytics')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16l3-4 3 2 4-6"/></svg><span>Analítica</span></div>
+    <div class="sidebar-section">Operaciones</div>
+    <div class="nav-item" onclick="show('transactions')"><svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/></svg><span>Movimientos</span><span class="nav-badge">3</span></div>
+    <div class="nav-item" onclick="show('payouts')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg><span>Transferencias</span></div>
+    <div class="nav-item" onclick="show('disputes')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17v.5"/></svg><span>Reclamos</span></div>
+    <div class="sidebar-section">Desarrolladores</div>
+    <div class="nav-item" onclick="show('api')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5"/><path d="M15 7l5 5-5 5"/></svg><span>API Reference</span></div>
+    <div class="nav-item" onclick="show('webhooks')"><svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><path d="M12 10v5a3 3 0 1 1-3 3"/><path d="M12 15h5a3 3 0 1 1-1 4"/></svg><span>Webhooks</span></div>
+    <div class="sidebar-section">Clientes</div>
+    <div class="nav-item" onclick="show('profiles')"><svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg><span>Perfiles</span></div>
+    <div class="nav-item" onclick="show('register')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6"/><path d="M9 16h6"/></svg><span>Alta de cliente</span></div>
+    <div class="nav-item" onclick="show('users')"><svg class="nav-icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5"/><path d="M16 6a3 3 0 0 1 0 6"/><path d="M21 19c0-2.4-1.5-4-4-4.5"/></svg><span>Usuarios</span></div>
+    <div class="nav-item" onclick="show('settings')"><svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Configuración</span></div>
+    <div class="sidebar-section sidebar-section-demo">F5 · Demo de seguridad</div>
+    <div class="nav-item nav-item-demo" onclick="show('traffic')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Generador de tráfico</span></div>
+    <div class="nav-item nav-item-demo" onclick="show('attacks')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg><span>Laboratorio de ataques</span></div>
+    <div class="nav-item nav-item-demo" onclick="show('activity')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 12h4l2 6 4-14 2 8h6"/></svg><span>Eventos WAAP</span></div>
     <div class="sidebar-footer">
       <div class="user-chip">
         <div class="avatar">BB</div>
@@ -290,12 +295,12 @@
     <!-- TOPBAR -->
     <div class="topbar">
       <div>
-        <div class="topbar-title" id="page-title">Dashboard</div>
-        <div class="topbar-sub" id="page-sub">Welcome back, BIVA Ops. Here's what's happening.</div>
+        <div class="topbar-title" id="page-title">Inicio</div>
+        <div class="topbar-sub" id="page-sub">Resumen de la operación de BIVA Bank.</div>
       </div>
       <div class="topbar-right">
-        <button class="tbtn tbtn-ghost" onclick="show('notifications')">🔔 Alerts <span style="background:var(--red);color:#fff;border-radius:8px;font-size:10px;padding:0 5px;margin-left:4px">4</span></button>
-        <button class="tbtn tbtn-primary" onclick="openModal()">+ New Transaction</button>
+        <button class="tbtn tbtn-ghost" onclick="show('notifications')">Alertas <span style="background:var(--red);color:#fff;border-radius:8px;font-size:10px;padding:0 5px;margin-left:4px">4</span></button>
+        <button class="tbtn tbtn-primary" onclick="openModal()">+ Nueva operación</button>
       </div>
     </div>
     <!-- CONTENT -->
@@ -305,22 +310,22 @@
       <div class="panel active" id="p-dashboard">
         <div class="metrics">
           <div class="metric-card">
-            <div class="metric-label">Total Volume</div>
+            <div class="metric-label">Volumen total</div>
             <div class="metric-val">$4,821,340</div>
             <div class="metric-delta delta-up">▲ 12.4% vs last month</div>
           </div>
           <div class="metric-card">
-            <div class="metric-label">Transactions</div>
+            <div class="metric-label">Operaciones</div>
             <div class="metric-val">18,249</div>
             <div class="metric-delta delta-up">▲ 8.1% vs last month</div>
           </div>
           <div class="metric-card">
-            <div class="metric-label">Success Rate</div>
+            <div class="metric-label">Tasa de aprobación</div>
             <div class="metric-val">98.7%</div>
             <div class="metric-delta delta-up">▲ 0.3% vs last month</div>
           </div>
           <div class="metric-card">
-            <div class="metric-label">Disputes</div>
+            <div class="metric-label">Reclamos</div>
             <div class="metric-val">3</div>
             <div class="metric-delta delta-down">▼ 2 new this week</div>
           </div>
@@ -329,8 +334,8 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">Transaction Volume</div>
-                <div class="card-sub">Last 7 months</div>
+                <div class="card-title">Volumen de operaciones</div>
+                <div class="card-sub">Últimos 7 meses</div>
               </div>
               <button class="filter-btn active">Monthly</button>
             </div>
@@ -339,8 +344,8 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">Volume by Type</div>
-                <div class="card-sub">Current period</div>
+                <div class="card-title">Volumen por tipo</div>
+                <div class="card-sub">Período actual</div>
               </div>
             </div>
             <div class="donut-wrap">
@@ -351,14 +356,14 @@
                 <circle cx="55" cy="55" r="44" fill="none" stroke="#a78bfa" stroke-width="18" stroke-dasharray="38 238" stroke-dashoffset="-225" stroke-linecap="round" transform="rotate(-90 55 55)"/>
                 <circle cx="55" cy="55" r="44" fill="none" stroke="#f0a930" stroke-width="18" stroke-dasharray="13 263" stroke-dashoffset="-263" stroke-linecap="round" transform="rotate(-90 55 55)"/>
                 <text x="55" y="51" text-anchor="middle" fill="#e8eaf0" font-size="15" font-weight="600" font-family="DM Sans">100%</text>
-                <text x="55" y="64" text-anchor="middle" fill="#5c6278" font-size="10" font-family="DM Sans">covered</text>
+                <text x="55" y="64" text-anchor="middle" fill="#5c6278" font-size="10" font-family="DM Sans">del total</text>
               </svg>
             </div>
             <div class="legend-list">
-              <div class="legend-item"><div class="legend-dot" style="background:#4f8ef7"></div>Card Payments<span class="legend-pct" style="color:#4f8ef7">50.2%</span></div>
-              <div class="legend-item"><div class="legend-dot" style="background:#22c97c"></div>Bank Transfers<span class="legend-pct" style="color:#22c97c">31.7%</span></div>
-              <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>Crypto<span class="legend-pct" style="color:#a78bfa">13.9%</span></div>
-              <div class="legend-item"><div class="legend-dot" style="background:#f0a930"></div>Other<span class="legend-pct" style="color:#f0a930">4.2%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#4f8ef7"></div>Pagos con tarjeta<span class="legend-pct" style="color:#4f8ef7">50.2%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#22c97c"></div>Transferencias<span class="legend-pct" style="color:#22c97c">31.7%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>Cripto<span class="legend-pct" style="color:#a78bfa">13.9%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#f0a930"></div>Otros<span class="legend-pct" style="color:#f0a930">4.2%</span></div>
             </div>
           </div>
         </div>
@@ -366,14 +371,14 @@
         <div class="table-wrap">
           <div class="table-header-row">
             <div>
-              <div class="card-title">Recent Transactions</div>
-              <div class="card-sub">Last 5 transactions</div>
+              <div class="card-title">Operaciones recientes</div>
+              <div class="card-sub">Últimas 5 operaciones</div>
             </div>
-            <button class="tbtn tbtn-ghost" onclick="show('transactions')">View all →</button>
+            <button class="tbtn tbtn-ghost" onclick="show('transactions')">Ver todas →</button>
           </div>
           <table>
             <thead><tr>
-              <th>Merchant / ID</th><th>Amount</th><th>Method</th><th>Status</th><th>Risk</th><th>Time</th>
+              <th>Comercio / ID</th><th>Importe</th><th>Medio</th><th>Estado</th><th>Riesgo</th><th>Hora</th>
             </tr></thead>
             <tbody id="recent-tx-body"></tbody>
           </table>
@@ -404,7 +409,7 @@
           </div>
           <table>
             <thead><tr>
-              <th>Merchant / ID</th><th>Customer</th><th>Amount</th><th>Method</th><th>Status</th><th>Risk</th><th>Date</th>
+              <th>Comercio / ID</th><th>Cliente</th><th>Importe</th><th>Medio</th><th>Estado</th><th>Riesgo</th><th>Fecha</th>
             </tr></thead>
             <tbody id="tx-body"></tbody>
           </table>
@@ -414,23 +419,23 @@
       <!-- ─── ANALYTICS ─── -->
       <div class="panel" id="p-analytics">
         <div class="metrics">
-          <div class="metric-card"><div class="metric-label">Avg Ticket</div><div class="metric-val">$264.30</div><div class="metric-delta delta-up">▲ 4.2%</div></div>
-          <div class="metric-card"><div class="metric-label">Chargeback Rate</div><div class="metric-val">0.08%</div><div class="metric-delta delta-up">▼ 0.01%</div></div>
-          <div class="metric-card"><div class="metric-label">Refund Rate</div><div class="metric-val">1.24%</div><div class="metric-delta delta-down">▲ 0.1%</div></div>
-          <div class="metric-card"><div class="metric-label">Net Revenue</div><div class="metric-val">$96,427</div><div class="metric-delta delta-up">▲ 11.8%</div></div>
+          <div class="metric-card"><div class="metric-label">Ticket promedio</div><div class="metric-val">$264.30</div><div class="metric-delta delta-up">▲ 4.2%</div></div>
+          <div class="metric-card"><div class="metric-label">Tasa de contracargo</div><div class="metric-val">0.08%</div><div class="metric-delta delta-up">▼ 0.01%</div></div>
+          <div class="metric-card"><div class="metric-label">Tasa de reintegro</div><div class="metric-val">1.24%</div><div class="metric-delta delta-down">▲ 0.1%</div></div>
+          <div class="metric-card"><div class="metric-label">Ingreso neto</div><div class="metric-val">$96,427</div><div class="metric-delta delta-up">▲ 11.8%</div></div>
         </div>
         <div class="chart-grid">
           <div class="card">
-            <div class="card-header"><div><div class="card-title">Revenue by Country</div><div class="card-sub">Top 5 markets</div></div></div>
+            <div class="card-header"><div><div class="card-title">Ingresos por país</div><div class="card-sub">Top 5 mercados</div></div></div>
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px" id="country-bars"></div>
           </div>
           <div class="card">
-            <div class="card-header"><div><div class="card-title">Top Merchants</div><div class="card-sub">By volume</div></div></div>
+            <div class="card-header"><div><div class="card-title">Principales comercios</div><div class="card-sub">Por volumen</div></div></div>
             <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px" id="merchant-list"></div>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Hourly Transaction Volume</div><div class="card-sub">Today, UTC</div></div></div>
+          <div class="card-header"><div><div class="card-title">Volumen por hora</div><div class="card-sub">Hoy, UTC</div></div></div>
           <div class="bar-chart" id="hourly-bars" style="height:80px"></div>
         </div>
       </div>
@@ -438,15 +443,15 @@
       <!-- ─── PAYOUTS ─── -->
       <div class="panel" id="p-payouts">
         <div class="metrics">
-          <div class="metric-card"><div class="metric-label">Scheduled Payouts</div><div class="metric-val">7</div><div class="metric-delta" style="color:var(--text3)">Next: Jun 1</div></div>
-          <div class="metric-card"><div class="metric-label">This Month</div><div class="metric-val">$1,240,820</div><div class="metric-delta delta-up">▲ 9.2%</div></div>
-          <div class="metric-card"><div class="metric-label">Pending</div><div class="metric-val">$84,300</div><div class="metric-delta" style="color:var(--text3)">3 batches</div></div>
-          <div class="metric-card"><div class="metric-label">Failed</div><div class="metric-val">$0</div><div class="metric-delta delta-up">No failures</div></div>
+          <div class="metric-card"><div class="metric-label">Transferencias programadas</div><div class="metric-val">7</div><div class="metric-delta" style="color:var(--text3)">Next: Jun 1</div></div>
+          <div class="metric-card"><div class="metric-label">Este mes</div><div class="metric-val">$1,240,820</div><div class="metric-delta delta-up">▲ 9.2%</div></div>
+          <div class="metric-card"><div class="metric-label">Pendiente</div><div class="metric-val">$84,300</div><div class="metric-delta" style="color:var(--text3)">3 batches</div></div>
+          <div class="metric-card"><div class="metric-label">Fallidas</div><div class="metric-val">$0</div><div class="metric-delta delta-up">Sin fallas</div></div>
         </div>
         <div class="table-wrap">
-          <div class="table-header-row"><div class="card-title">Payout History</div><button class="tbtn tbtn-primary" onclick="openModal('payout')">Create Payout</button></div>
+          <div class="table-header-row"><div class="card-title">Historial de transferencias</div><button class="tbtn tbtn-primary" onclick="openModal('payout')">Nueva transferencia</button></div>
           <table>
-            <thead><tr><th>Payout ID</th><th>Recipient</th><th>Account</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+            <thead><tr><th>ID</th><th>Destinatario</th><th>Cuenta</th><th>Importe</th><th>Estado</th><th>Fecha</th></tr></thead>
             <tbody id="payout-body"></tbody>
           </table>
         </div>
@@ -456,9 +461,9 @@
       <div class="panel" id="p-disputes">
         <div class="alert alert-warn"><div class="alert-icon">⚠️</div><div class="alert-body"><div class="alert-title">2 disputes require immediate action</div>Respond before Jun 3 to avoid automatic chargeback.</div></div>
         <div class="table-wrap">
-          <div class="table-header-row"><div class="card-title">Open Disputes</div><div class="card-sub" style="font-size:12px;color:var(--text3)">3 open · $1,840 at risk</div></div>
+          <div class="table-header-row"><div class="card-title">Reclamos abiertos</div><div class="card-sub" style="font-size:12px;color:var(--text3)">3 abiertos · $1.840 en riesgo</div></div>
           <table>
-            <thead><tr><th>Dispute ID</th><th>Transaction</th><th>Customer</th><th>Amount</th><th>Reason</th><th>Deadline</th><th>Status</th></tr></thead>
+            <thead><tr><th>ID reclamo</th><th>Operación</th><th>Cliente</th><th>Importe</th><th>Motivo</th><th>Vencimiento</th><th>Estado</th></tr></thead>
             <tbody id="dispute-body"></tbody>
           </table>
         </div>
@@ -1526,21 +1531,21 @@ async function runAttackIds(ids){
 function stopAttacks(){attackState.abort=true;attackState.running=false;const stop=document.getElementById('attack-stop');const live=document.getElementById('attack-live');if(stop)stop.style.display='none';if(live)live.style.display='none';addActivity('attack','WAF Attack Lab stopped','Ejecución detenida por el usuario.','medium','WAF Attack Lab');}
 seedDemoState();
 
-const TITLES={dashboard:['Dashboard','Welcome back, BIVA Ops. Here\'s what\'s happening.'],
-  transactions:['Transactions','All payment activity across your account.'],
-  analytics:['Analytics','Volume, revenue, and fraud metrics.'],
-  payouts:['Payouts','Manage disbursements to your bank accounts.'],
-  disputes:['Disputes','Track and respond to chargebacks.'],
-  api:['API Reference','Explore and test the BIVA Bank API — real calls to demoshop.f5latam.app'],
-  webhooks:['Webhooks','Manage event subscriptions.'],
-  traffic:['Traffic Generator','Genera tráfico legítimo programado hacia APIs activas de BIVA Bank en demoshop.f5latam.app'],
-  attacks:['WAF Attack Lab','Genera tráfico malicioso controlado contra endpoints activos de BIVA Bank para validar F5 Distributed Cloud WAAP/WAF'],
-  profiles:['Perfiles Locales','Usuarios, saldos, riesgo y transacciones simuladas en el navegador.'],
-  register:['Registro Local','Onboarding interactivo de usuarios para la demo productiva.'],
-  activity:['Actividad WAAP','Auditoría local de tráfico, ataques y cambios de perfiles.'],
-  users:['Team','Users and permissions.'],
-  settings:['Settings','Account and integration settings.'],
-  notifications:['Notifications','Activity and alerts.']};
+const TITLES={dashboard:['Inicio','Resumen de la operación de BIVA Bank.'],
+  transactions:['Movimientos','Actividad de pagos y operaciones de la cuenta.'],
+  analytics:['Analítica','Volumen, ingresos y métricas de riesgo.'],
+  payouts:['Transferencias','Disposición de fondos y transferencias programadas.'],
+  disputes:['Reclamos','Seguimiento y respuesta de contracargos.'],
+  api:['API Reference','Explorá y probá la API de BIVA Bank.'],
+  webhooks:['Webhooks','Suscripciones a eventos.'],
+  traffic:['Generador de tráfico','Tráfico legítimo programado hacia las APIs activas de BIVA Bank (demo F5).'],
+  attacks:['Laboratorio de ataques','Tráfico malicioso controlado contra endpoints activos para validar F5 Distributed Cloud WAAP/WAF (demo F5).'],
+  profiles:['Perfiles de clientes','Usuarios, saldos, riesgo y operaciones de la demo.'],
+  register:['Alta de cliente','Onboarding de clientes para la demo.'],
+  activity:['Eventos WAAP','Auditoría local de tráfico, ataques y cambios de perfiles (demo F5).'],
+  users:['Usuarios','Usuarios y permisos.'],
+  settings:['Configuración','Cuenta e integraciones.'],
+  notifications:['Notificaciones','Actividad y alertas.']};
 
 function show(id){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));

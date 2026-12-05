@@ -1,5 +1,21 @@
 # BIVA Bank — F5 Distributed Cloud WAAP/WAF Demo v4
 
+> **v5 — Demo dual (monolito + moderno).** Ahora el banco viene en dos arquitecturas,
+> para mostrar que modernizar no elimina las vulnerabilidades, más la parte de Bot Defense:
+>
+> - **BIVA Legacy** (`/legacy`) — monolito PHP server-side (home banking estilo 2011).
+> - **BIVA Modern** (raíz + `/api`) — API + SPA (la de Vercel, ahora también contenedor).
+> - **Atacante** (`/attacker`) — dispara las mismas clases de ataque contra las dos y arma
+>   una tabla comparativa; incluye credential stuffing para Bot Defense.
+> - **Tráfico legítimo** (`/traffic`) — línea base de "buenos".
+>
+> Puesta en marcha local: `docker compose up -d --build` →
+> Legacy en `http://localhost:8081`, Modern en `http://localhost:8080`.
+> Generar el ataque: `docker compose run --rm attacker`.
+>
+> Guion de la demo: **`RUNBOOK.md`** · Despliegue gratis y F5 XC adelante: **`DEPLOY.md`**.
+> Marca: **`/brand`** (logo e isotipo).
+
 Demo web 100% ejecutable en Vercel para presentar capacidades de F5 Distributed Cloud WAAP/WAF, API Security y visibilidad de eventos sobre un sitio bancario ficticio: **BIVA Bank**.
 
 Dominio operativo esperado:
