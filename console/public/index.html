@@ -12,23 +12,31 @@
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
   header{display:flex;align-items:center;gap:14px;padding:16px 24px;background:var(--bg2);border-bottom:1px solid var(--bd)}
   header .ti{font-weight:700;font-size:16px}header .sub{color:var(--tx3);font-size:12px}
-  main{max-width:1040px;margin:22px auto;padding:0 20px}
-  .targets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
-  .tgt{background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:14px 16px}
-  .tgt .lbl{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--tx3);margin-bottom:4px}
-  .tgt .url{font-family:ui-monospace,monospace;font-size:12px;color:var(--ac);word-break:break-all}
-  .tgt .k{font-size:11px;color:var(--tx3);margin-top:4px}
-  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+  main{max-width:1120px;margin:20px auto;padding:0 20px}
+  .panel{background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+  .panel h3{margin:0 0 10px;font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--tx3);font-weight:600}
+  .tgrid{display:grid;grid-template-columns:90px 1fr 1fr;gap:8px;align-items:center}
+  .tgrid .rl{font-size:12px;color:var(--tx2)}
+  input,select{background:var(--bg3);border:1px solid var(--bd);border-radius:7px;color:var(--tx);padding:7px 9px;font-size:12px;font-family:ui-monospace,monospace;width:100%}
+  input::placeholder{color:var(--tx3)}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .row.sp{justify-content:space-between}
   button{background:var(--bg3);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 14px;font-size:13px;cursor:pointer;transition:all .12s}
   button:hover{border-color:var(--ac);color:#fff}
   button.primary{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+  button.sm{padding:6px 10px;font-size:12px}
   button:disabled{opacity:.5;cursor:not-allowed}
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+  label.ck{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--tx2);cursor:pointer}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .chip{font-size:12px;padding:6px 10px;border-radius:999px;background:var(--bg3);border:1px solid var(--bd);color:var(--tx2);cursor:pointer}
   .chip:hover{border-color:var(--ac);color:#fff}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .metric{background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:12px 14px}
+  .metric .l{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--tx3)}
+  .metric .v{font-size:22px;font-weight:700;margin-top:3px}
   table{width:100%;border-collapse:collapse;background:var(--bg2);border:1px solid var(--bd);border-radius:10px;overflow:hidden}
   th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--tx3);padding:10px 14px;border-bottom:1px solid var(--bd)}
-  td{padding:11px 14px;border-bottom:1px solid var(--bd);font-size:13px;vertical-align:middle}
+  td{padding:10px 14px;border-bottom:1px solid var(--bd);font-size:13px;vertical-align:top}
   tr:last-child td{border-bottom:none}
   .k-tag{font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:5px;background:var(--bg3);color:var(--tx3);border:1px solid var(--bd)}
   .v{display:inline-block;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:500}
@@ -36,44 +44,95 @@
   .v.blocked{background:rgba(34,201,124,.14);color:#6fe0a8}
   .v.na{color:var(--tx3)}
   .v.err{background:rgba(240,169,48,.14);color:#f0c070}
-  .status{margin:14px 0;color:var(--tx2);font-size:13px;min-height:18px}
-  .note{color:var(--tx3);font-size:12px;margin-top:16px;line-height:1.6}
+  .ms{color:var(--tx3);font-size:11px;margin-left:6px}
+  .cmp{display:flex;flex-direction:column;gap:5px}
+  .cmp .lab{font-size:10px;color:var(--tx3);text-transform:uppercase;letter-spacing:.5px}
+  .status{margin:12px 0;color:var(--tx2);font-size:13px;min-height:18px}
+  .note{color:var(--tx3);font-size:12px;margin-top:14px;line-height:1.6}
   .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:6px}
   @keyframes s{to{transform:rotate(360deg)}}
+  details.guion{margin-bottom:14px}
+  details.guion summary{cursor:pointer;color:var(--ac);font-size:13px}
+  details.guion ol{color:var(--tx2);font-size:13px;line-height:1.7;margin:10px 0 0}
 </style>
 </head>
 <body>
 <header>
   <svg viewBox="0 0 64 64" width="34" height="34"><defs><linearGradient id="lm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d5a99"/><stop offset="1" stop-color="#0a3f70"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="15" fill="url(#lm)"/><g fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 17 V47"/><path d="M24 17 H34 a8 8 0 0 1 0 15.5 H24"/><path d="M24 32 H36 a8.5 8.5 0 0 1 0 15 H24"/></g><circle cx="44.5" cy="20.5" r="2.4" fill="#4f8ef7"/></svg>
-  <div><div class="ti">BIVA Bank · Consola de seguridad</div><div class="sub">Dispara ataques y tráfico contra las dos arquitecturas en simultáneo y compará el comportamiento.</div></div>
+  <div><div class="ti">BIVA Bank · Consola de seguridad</div><div class="sub">Dispará ataques y tráfico contra las dos arquitecturas y compará el comportamiento con y sin la plataforma de seguridad.</div></div>
 </header>
 <main>
-  <div class="targets">
-    <div class="tgt"><div class="lbl">BIVA Legacy (monolito)</div><div class="url" id="t-legacy">—</div><div class="k">víctima · home banking server-side</div></div>
-    <div class="tgt"><div class="lbl">BIVA Modern (API/SPA)</div><div class="url" id="t-modern">—</div><div class="k">víctima · API + SPA</div></div>
+
+  <details class="guion">
+    <summary>Guion de demo (modo presentador)</summary>
+    <ol>
+      <li><b>App que no se puede tocar</b>: mostrá BIVA Legacy funcionando. Es un monolito de hace años.</li>
+      <li><b>Mismo ataque, dos arquitecturas</b>: botón <b>WAF</b>. La misma firma llega al backend en las dos.</li>
+      <li><b>Lo que agregó la API</b>: botón <b>API Protection</b>. BOLA, broken auth, shadow APIs — riesgos que el monolito no tenía.</li>
+      <li><b>IA y contenido</b>: botón <b>IA y contenido</b>. Prompt injection, malware (EICAR), exposición de datos.</li>
+      <li><b>Bots</b>: botón <b>Bot Mitigation</b>. Credential stuffing, carding, scraping y bot que imita humano.</li>
+      <li><b>Mitigación sin tocar código</b>: activá <b>Comparar</b> y volvé a atacar: directo en rojo, protegido en verde.</li>
+    </ol>
+  </details>
+
+  <div class="panel">
+    <h3>Destinos</h3>
+    <div class="row sp" style="margin-bottom:10px">
+      <div class="row">
+        <span style="font-size:12px;color:var(--tx2)">Perfil:</span>
+        <select id="profile" style="width:auto;min-width:160px"></select>
+        <button class="sm" id="save-profile">Guardar</button>
+        <button class="sm" id="del-profile">Borrar</button>
+      </div>
+      <label class="ck"><input type="checkbox" id="compare"> Comparar directo vs protegido</label>
+    </div>
+    <div class="tgrid" style="margin-bottom:6px">
+      <span class="rl">Protegido</span>
+      <input id="p-legacy" placeholder="https://legacy… (con la herramienta adelante)">
+      <input id="p-modern" placeholder="https://modern…">
+    </div>
+    <div class="tgrid" id="direct-row" style="display:none">
+      <span class="rl">Directo</span>
+      <input id="d-legacy" placeholder="https://legacy… (origin, sin protección)">
+      <input id="d-modern" placeholder="https://modern…">
+    </div>
   </div>
 
-  <div class="controls">
-    <button class="primary" data-run="all">▶ Atacar todo</button>
-    <button data-run="waf">WAF (firmas)</button>
-    <button data-run="api">API Protection</button>
-    <button data-run="ai">IA y contenido</button>
-    <button data-run="bots">Bot Mitigation</button>
-    <span style="flex:1"></span>
-    <button id="clear">Limpiar</button>
+  <div class="panel">
+    <h3>Ataques</h3>
+    <div class="row">
+      <button class="primary" data-run="all">▶ Atacar todo</button>
+      <button data-run="waf">WAF (firmas)</button>
+      <button data-run="api">API Protection</button>
+      <button data-run="ai">IA y contenido</button>
+      <button data-run="bots">Bot Mitigation</button>
+      <span style="flex:1"></span>
+      <span style="font-size:12px;color:var(--tx2)">Intensidad:</span>
+      <select id="intensity" style="width:auto"><option value="5">Suave</option><option value="12" selected>Normal</option><option value="25">Fuerte</option></select>
+      <button class="sm" id="export" disabled>Exportar reporte</button>
+      <button class="sm" id="clear">Limpiar</button>
+    </div>
+    <div class="chips" id="chips"></div>
   </div>
-  <div class="chips" id="chips"></div>
+
+  <div class="metrics" id="metrics" style="display:none">
+    <div class="metric"><div class="l">Escenarios</div><div class="v" id="m-scen">—</div></div>
+    <div class="metric"><div class="l">Pasaron (sin protección)</div><div class="v" id="m-pass" style="color:var(--bad)">—</div></div>
+    <div class="metric"><div class="l">Bloqueados / mitigados</div><div class="v" id="m-block" style="color:var(--ok)">—</div></div>
+    <div class="metric"><div class="l">Latencia prom.</div><div class="v" id="m-lat">—</div></div>
+  </div>
 
   <div class="status" id="status"></div>
 
   <table>
-    <thead><tr><th>Ataque</th><th>Tipo</th><th>BIVA Legacy</th><th>BIVA Modern</th></tr></thead>
+    <thead id="thead"><tr><th>Ataque</th><th>Tipo</th><th>BIVA Legacy</th><th>BIVA Modern</th></tr></thead>
     <tbody id="rows"><tr><td colspan="4" style="color:var(--tx3)">Elegí un grupo o un ataque para empezar.</td></tr></tbody>
   </table>
 
   <div class="note">
-    Verde = bloqueado/mitigado por la plataforma. Rojo = pasó al backend (sin protección).
-    Los requests salen desde esta consola (server-to-server), así que la plataforma de seguridad ve el status real.
+    Verde = bloqueado/mitigado por la plataforma de seguridad. Rojo = pasó al backend (sin protección).
+    Los requests salen desde esta consola (server-to-server): la plataforma ve el status real.
+    Con <b>Comparar</b> activado, cada ataque se dispara al origin directo y al dominio protegido a la vez.
     Payloads inertes, datos sintéticos.
   </div>
 </main>
@@ -85,39 +144,89 @@ const INDIVIDUAL = [
   ['prompt_injection','Prompt injection'],['malware','Malware (EICAR)'],['data_exposure','PII / DLP'],
   ['credential_stuffing','Cred. stuffing'],['enumeration','Enumeración'],['carding','Carding'],['scraping','Scraping'],['scanner','Scanner'],['advanced_bot','Bot avanzado'],
 ];
-const rowsEl = document.getElementById('rows');
-const statusEl = document.getElementById('status');
-let running = false;
+const $ = (id) => document.getElementById(id);
+const rowsEl = $('rows'), statusEl = $('status'), theadEl = $('thead');
+let running = false, lastRun = null;
 
+function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} }
+function load(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch(_){ return d; } }
+
+// ── Perfiles ──
+function currentTargets(){
+  return { protected:{ legacy:$('p-legacy').value.trim(), modern:$('p-modern').value.trim() },
+           direct:{ legacy:$('d-legacy').value.trim(), modern:$('d-modern').value.trim() } };
+}
+function applyTargets(t){
+  $('p-legacy').value=t.protected?.legacy||''; $('p-modern').value=t.protected?.modern||'';
+  $('d-legacy').value=t.direct?.legacy||''; $('d-modern').value=t.direct?.modern||'';
+}
+function profiles(){ return load('biva_profiles', []); }
+function renderProfiles(sel){
+  const ps = profiles(); const s = $('profile');
+  s.innerHTML = '<option value="">— perfil —</option>' + ps.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('');
+  if (sel!=null) s.value = sel;
+}
+$('profile').onchange = () => { const i=$('profile').value; if(i==='')return; const p=profiles()[i]; if(p){ applyTargets(p.t); store('biva_last', p.t); } };
+$('save-profile').onclick = () => {
+  const name = prompt('Nombre del perfil (ej. "F5 tenant", "Directo", "Lab NGFW"):'); if(!name) return;
+  const ps = profiles(); ps.push({ name, t: currentTargets() }); store('biva_profiles', ps); renderProfiles(ps.length-1);
+};
+$('del-profile').onclick = () => { const i=$('profile').value; if(i==='')return; const ps=profiles(); ps.splice(i,1); store('biva_profiles',ps); renderProfiles(); };
+$('compare').onchange = () => { $('direct-row').style.display = $('compare').checked ? 'grid' : 'none'; };
+
+// ── Init ──
 (async () => {
-  try { const t = await (await fetch('/api/targets')).json();
-    document.getElementById('t-legacy').textContent = t.legacy;
-    document.getElementById('t-modern').textContent = t.modern;
+  try {
+    const t = await (await fetch('/api/targets')).json();
+    const last = load('biva_last', null);
+    applyTargets(last || t);
   } catch(_) {}
-  const chips = document.getElementById('chips');
+  renderProfiles();
+  const chips = $('chips');
   INDIVIDUAL.forEach(([id,lbl]) => { const c=document.createElement('span'); c.className='chip'; c.textContent=lbl; c.onclick=()=>run([id]); chips.appendChild(c); });
 })();
 
-function vcell(v){ return `<span class="v ${v.state}">${v.text}</span>`; }
+// ── Render ──
+function vcell(v){ if(!v) return '<span class="v na">—</span>'; return `<span class="v ${v.state}">${v.text}</span>${v.ms?`<span class="ms">${v.ms}ms</span>`:''}`; }
+function cmpCell(dir, prot){
+  return `<div class="cmp"><div><span class="lab">directo</span> ${vcell(dir)}</div><div><span class="lab">protegido</span> ${vcell(prot)}</div></div>`;
+}
+function renderRows(j){
+  if (j.compare){
+    theadEl.innerHTML = '<tr><th>Ataque</th><th>Tipo</th><th>BIVA Legacy (directo → protegido)</th><th>BIVA Modern (directo → protegido)</th></tr>';
+    rowsEl.innerHTML = j.rows.map(r=>`<tr><td>${r.label}</td><td><span class="k-tag">${r.kind}</span></td>
+      <td>${cmpCell(r.direct.legacy, r.legacy)}</td><td>${cmpCell(r.direct.modern, r.modern)}</td></tr>`).join('');
+  } else {
+    theadEl.innerHTML = '<tr><th>Ataque</th><th>Tipo</th><th>BIVA Legacy</th><th>BIVA Modern</th></tr>';
+    rowsEl.innerHTML = j.rows.map(r=>`<tr><td>${r.label}</td><td><span class="k-tag">${r.kind}</span></td>
+      <td>${vcell(r.legacy)}</td><td>${vcell(r.modern)}</td></tr>`).join('');
+  }
+  const s = j.summary || {};
+  $('metrics').style.display = 'grid';
+  $('m-scen').textContent = s.scenarios ?? '—';
+  $('m-pass').textContent = s.passed ?? '—';
+  $('m-block').textContent = s.blocked ?? '—';
+  $('m-lat').textContent = s.avgMs ? s.avgMs+' ms' : '—';
+}
 
 async function run(scenarios){
   if (running) return;
   running = true;
   document.querySelectorAll('button[data-run]').forEach(b=>b.disabled=true);
-  statusEl.innerHTML = '<span class="spin"></span> Ejecutando ' + scenarios.join(', ') + ' contra las dos apps…';
+  const compare = $('compare').checked;
+  store('biva_last', currentTargets());
+  statusEl.innerHTML = '<span class="spin"></span> Ejecutando ' + scenarios.join(', ') + (compare?' (comparando directo vs protegido)':'') + '…';
   rowsEl.innerHTML = '<tr><td colspan="4" style="color:var(--tx3)">Corriendo…</td></tr>';
+  const t = currentTargets();
   try {
-    const r = await fetch('/api/run', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ scenarios }) });
+    const r = await fetch('/api/run', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ scenarios, compare, botAttempts:Number($('intensity').value),
+        targets:t.protected, directTargets:t.direct }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error||'error');
-    rowsEl.innerHTML = j.rows.map(row => `<tr>
-      <td>${row.label}</td>
-      <td><span class="k-tag">${row.kind}</span></td>
-      <td>${vcell(row.legacy)}</td>
-      <td>${vcell(row.modern)}</td></tr>`).join('') || '<tr><td colspan="4">Sin resultados.</td></tr>';
-    const passed = j.rows.filter(x=>x.modern.state==='passed'||x.legacy.state==='passed').length;
-    const blocked = j.rows.filter(x=>x.modern.state==='blocked'||x.legacy.state==='blocked').length;
-    statusEl.textContent = `Listo · ${j.rows.length} escenarios · ${blocked} con bloqueo/mitigación · ${passed} pasaron al backend.`;
+    lastRun = j; renderRows(j); $('export').disabled = false;
+    const s = j.summary||{};
+    statusEl.textContent = `Listo · ${s.scenarios} escenarios · ${s.blocked} bloqueados/mitigados · ${s.passed} pasaron · latencia prom ${s.avgMs||'—'} ms.`;
   } catch(e) {
     statusEl.textContent = 'Error: ' + e.message;
     rowsEl.innerHTML = '<tr><td colspan="4" style="color:var(--bad)">No se pudo ejecutar. ¿Las apps están accesibles desde la consola?</td></tr>';
@@ -128,7 +237,31 @@ async function run(scenarios){
 }
 
 document.querySelectorAll('button[data-run]').forEach(b => b.onclick = () => run([b.dataset.run]));
-document.getElementById('clear').onclick = () => { rowsEl.innerHTML = '<tr><td colspan="4" style="color:var(--tx3)">Elegí un grupo o un ataque para empezar.</td></tr>'; statusEl.textContent=''; };
+$('clear').onclick = () => { rowsEl.innerHTML = '<tr><td colspan="4" style="color:var(--tx3)">Elegí un grupo o un ataque para empezar.</td></tr>'; statusEl.textContent=''; $('metrics').style.display='none'; $('export').disabled=true; };
+
+// ── Exportar reporte (HTML descargable) ──
+$('export').onclick = () => {
+  if (!lastRun) return;
+  const j = lastRun, s = j.summary||{};
+  const esc = (x)=>String(x??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const cell=(v)=>v?`<span style="color:${v.state==='blocked'?'#1a7f4b':v.state==='passed'?'#b11':'#777'}">${esc(v.text)}</span>`:'—';
+  const rows = j.rows.map(r=> j.compare
+    ? `<tr><td>${esc(r.label)}</td><td>${esc(r.kind)}</td><td>D: ${cell(r.direct.legacy)}<br>P: ${cell(r.legacy)}</td><td>D: ${cell(r.direct.modern)}<br>P: ${cell(r.modern)}</td></tr>`
+    : `<tr><td>${esc(r.label)}</td><td>${esc(r.kind)}</td><td>${cell(r.legacy)}</td><td>${cell(r.modern)}</td></tr>`).join('');
+  const html = `<!doctype html><meta charset=utf-8><title>Reporte de demo — BIVA Bank</title>
+  <body style="font-family:system-ui;max-width:900px;margin:30px auto;color:#222">
+  <h2>BIVA Bank — Reporte de demo de seguridad</h2>
+  <p>Fecha: ${new Date().toLocaleString()}</p>
+  <p>Escenarios: ${s.scenarios} · Pasaron (sin protección): ${s.passed} · Bloqueados/mitigados: ${s.blocked} · Latencia prom: ${s.avgMs||'—'} ms</p>
+  <table border=1 cellpadding=6 cellspacing=0 style="border-collapse:collapse;width:100%;font-size:13px">
+  <thead><tr style="background:#f0f0f0"><th align=left>Ataque</th><th align=left>Tipo</th><th align=left>Legacy</th><th align=left>Modern</th></tr></thead>
+  <tbody>${rows}</tbody></table>
+  <p style="color:#777;font-size:12px">Entorno de demostración. Payloads inertes, datos sintéticos. BIVA Bank no es un banco real.</p></body>`;
+  const blob = new Blob([html], {type:'text/html'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'reporte-demo-biva-' + new Date().toISOString().slice(0,16).replace(/[:T]/g,'-') + '.html';
+  a.click();
+};
 </script>
 </body>
 </html>

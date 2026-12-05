@@ -23,10 +23,15 @@ Dónde se enchufa: un balanceador o gateway del proveedor adelante de los dos or
   responda es shadow API). Lo ejercitan `ssrf`, `recon`, `api_abuse`, y los de flujo de
   identidad `broken_auth`, `bola`, `token_tamper`.
 - **Protección de bots**: la ejercitan `credential_stuffing`, `enumeration`, `carding`,
-  `scraping`, `scanner`.
+  `scraping`, `scanner`, y `advanced_bot` (UA real + cadencia humana, para detección por
+  comportamiento/ML).
+- **IA y contenido**: `prompt_injection` contra `/api/assistant` (AI firewall / LLM security),
+  `malware` contra `/api/uploads/scan` con el archivo de test EICAR (antivirus / sandbox), y
+  `data_exposure` en `/api/customers/export` que devuelve PII sintética (DLP / enmascarado).
 
 Para apuntar el atacante y la consola al dominio del proveedor, se cambian las variables
-`LEGACY` / `MODERN` (ver `DEPLOY.md`).
+`LEGACY` / `MODERN` (ver `DEPLOY.md`). Para el modo **comparar directo vs protegido** de la
+consola, se setean además `LEGACY_DIRECT` / `MODERN_DIRECT` con los origins sin protección.
 
 ## 2. Plano de red — NGFW / IPS
 

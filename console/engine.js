@@ -98,10 +98,10 @@ async function fire(base, spec) {
 }
 
 function verdict(res) {
-  if (!res || res.skipped) return { text: 'n/a', state: 'na' };
-  if (res.error) return { text: 'sin respuesta', state: 'err' };
-  if (res.blocked) return { text: `BLOQUEADO (${res.status})`, state: 'blocked' };
-  return { text: `pasó (${res.status}, ${res.sig})`, state: 'passed' };
+  if (!res || res.skipped) return { text: 'n/a', state: 'na', ms: null };
+  if (res.error) return { text: 'sin respuesta', state: 'err', ms: res.ms || null };
+  if (res.blocked) return { text: `BLOQUEADO (${res.status})`, state: 'blocked', ms: res.ms || null };
+  return { text: `pasó (${res.status}, ${res.sig})`, state: 'passed', ms: res.ms || null };
 }
 
 async function botBurst(base, build, N, delay) {
@@ -120,9 +120,9 @@ async function botBurst(base, build, N, delay) {
 }
 
 function botVerdict(x) {
-  if (!x) return { text: 'n/a', state: 'na' };
-  if (x.blocked) return { text: `${x.blocked}/${x.blocked + x.ok} mitigados`, state: 'blocked' };
-  return { text: `${x.ok} pasaron (${x.last})`, state: 'passed' };
+  if (!x) return { text: 'n/a', state: 'na', ms: null };
+  if (x.blocked) return { text: `${x.blocked}/${x.blocked + x.ok} mitigados`, state: 'blocked', ms: null };
+  return { text: `${x.ok} pasaron (${x.last})`, state: 'passed', ms: null };
 }
 
 function resolve(names) {

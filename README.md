@@ -159,7 +159,11 @@ GET/POST /api/support/ticket     GET/POST /api/cart/checkout
 | Broken Authentication | Modern | ruta protegida sin token | API Protection / auth |
 | BOLA (objeto ajeno) | Modern | token de un usuario accede a cuenta de otro | API Protection / authz |
 | Token adulterado | Modern | `Authorization` con token inválido | API Protection / auth |
+| Prompt Injection (IA) | Modern | `/api/assistant` (payload de manipulación de LLM) | AI firewall / LLM security |
+| Malware (EICAR) | Modern | `/api/uploads/scan` (archivo de test EICAR) | Antivirus / sandbox |
+| Exposición de datos (PII) | Modern | `/api/customers/export` (PII sintética en respuesta) | DLP / enmascarado |
 | Credential stuffing | Legacy + Modern | `/login`, `/api/auth/login` | Bot Mitigation |
+| Bot avanzado (imita humano) | Modern | tráfico con UA real + cadencia humana | Bot Mitigation (comportamiento) |
 | Enumeración de cuentas | Modern | `/api/accounts/search?customerId=…` | Bot Mitigation |
 | Card testing (carding) | Modern | `/api/payments/transfer` (tarjetas de test) | Bot Mitigation |
 | Scraping de datos | Modern | `/api/statements/download` | Bot Mitigation |
@@ -197,7 +201,8 @@ Variables: `LEGACY`, `MODERN` (URLs de destino), `DELAY_MS` (piso 250), `BOT_ATT
 
 - `waf` → `sqli`, `xss`, `traversal`, `cmdi`
 - `api` → `ssrf`, `recon`, `api_abuse`, `broken_auth`, `bola`, `token_tamper`
-- `bots` → `credential_stuffing`, `enumeration`, `carding`, `scraping`, `scanner`
+- `ai` → `prompt_injection`, `malware` (EICAR), `data_exposure` (PII / DLP)
+- `bots` → `credential_stuffing`, `enumeration`, `carding`, `scraping`, `scanner`, `advanced_bot`
 
 ### Visibilidad en la plataforma de seguridad
 
@@ -217,11 +222,17 @@ Tercera web, para manejar la demo desde el navegador sin terminal. Tiene backend
 el navegador habla solo con la consola (same-origin) y la consola dispara los ataques a
 las dos apps **server-to-server**, así que no hay problema de CORS y la plataforma de seguridad ve el status real.
 
-- Botones por grupo (WAF, API Protection, Bot Mitigation) y por ataque individual, más
-  "Atacar todo".
-- Tabla comparativa en vivo: cada ataque contra Legacy y contra Modern, lado a lado.
-  Verde = bloqueado/mitigado por la plataforma; rojo = pasó al backend.
-- Targets configurables por `LEGACY` / `MODERN` (las URLs de Render, o el dominio de la plataforma de seguridad).
+- Botones por grupo (WAF, API Protection, IA y contenido, Bot Mitigation) y por ataque
+  individual, más "Atacar todo".
+- **Comparar directo vs protegido**: dispara cada ataque al origin directo y al dominio
+  protegido a la vez, y muestra las dos columnas (rojo directo / verde protegido) sin togglear.
+- **Métricas en vivo**: escenarios, cuántos pasaron, cuántos se bloquearon, y **latencia**
+  promedio (con y sin la plataforma adelante).
+- **Perfiles de destino** (en el navegador): "Directo", "WAAP", "Lab NGFW"… se cambia de uno a
+  otro sin editar variables. **Intensidad** (suave/normal/fuerte, con tope duro), **exportar
+  reporte** (HTML para dejar al cliente) y **modo presentador** con el guion en pantalla.
+- Targets por `LEGACY`/`MODERN` (protegido) y `LEGACY_DIRECT`/`MODERN_DIRECT` (origin directo),
+  o editables desde la UI.
 
 Local: `http://localhost:8083`. En Render se despliega como tercer servicio (ver `render.yaml`).
 

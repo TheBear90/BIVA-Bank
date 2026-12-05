@@ -50,6 +50,15 @@ en vivo. No hace falta terminal (igual, cada acto trae el comando equivalente po
   (shadow APIs). En API Protection: el acceso a objeto ajeno (BOLA) y el acceso sin token.
 - Mensaje: la superficie de API es nueva y trae riesgos que el monolito no tenía.
 
+## Acto 3b — IA y contenido (4 min)
+
+- En la Consola apretar **IA y contenido**.
+  (Terminal equivalente: `docker compose run --rm attacker ai`.)
+- Prompt injection contra el asistente del banco (`/api/assistant`), un archivo de test EICAR
+  contra la subida (`/api/uploads/scan`) y exposición de PII en el export (`/api/customers/export`).
+- Mensaje: la superficie de IA y contenido trae riesgos nuevos (OWASP LLM, malware, fuga de
+  datos) que una plataforma moderna también tiene que cubrir.
+
 ## Acto 4 — Bots (4 min)
 
 - En la Consola apretar **Bot Mitigation** (credential stuffing, enumeración, card testing,
@@ -63,9 +72,12 @@ en vivo. No hace falta terminal (igual, cada acto trae el comando equivalente po
 
 ## Acto 5 — Mitigación sin tocar el código (5 min)
 
-- Pasar el WAF a **modo bloqueo**. En la Consola apretar **Atacar todo**.
+- Pasar el WAF a **modo bloqueo**. En la Consola activar **Comparar directo vs protegido** y
+  apretar **Atacar todo**.
   (Terminal equivalente: `docker compose run --rm attacker`.)
-- La tabla ahora muestra las filas de firma en **verde** (bloqueado por la plataforma).
+- La tabla muestra, por ataque, el **origin directo en rojo** y el **dominio protegido en
+  verde**, lado a lado — el antes/después en una sola pantalla. Las métricas de arriba resumen
+  cuántos se bloquearon y la latencia que agrega la plataforma.
 - Ajustar un falso positivo con una exclusión puntual (control fino).
 - Activar rate limiting y enforcement de esquema de API.
 - Mensaje: todo esto se resolvió en la plataforma de seguridad, sin desplegar una sola línea en las apps.
@@ -81,7 +93,8 @@ en vivo. No hace falta terminal (igual, cada acto trae el comando equivalente po
 |---|---|---|---|
 | 2 | WAF (firmas) | sqli, xss, traversal, cmdi | WAF / Signatures |
 | 3 | API Protection | ssrf, recon, api_abuse, broken_auth, bola, token_tamper | API Discovery + API Protection |
-| 4 | Bot Mitigation | credential stuffing, enumeración, carding, scraping, scanner | Bot Mitigation |
+| 3b | IA y contenido | prompt_injection, malware (EICAR), data_exposure | AI firewall / AV / sandbox / DLP |
+| 4 | Bot Mitigation | credential stuffing, enumeración, carding, scraping, scanner, advanced_bot | Bot Mitigation |
 | 5 | Atacar todo (en bloqueo) | todos | WAF policy, rate limiting, API schema, Bot Mitigation |
 
 ## Seguridad de la demo

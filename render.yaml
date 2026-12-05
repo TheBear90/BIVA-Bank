@@ -40,8 +40,15 @@ services:
     # URLs públicas completas de las otras dos apps. (fromService:host devuelve solo
     # el nombre del servicio, sin el dominio, así que se fijan explícitas.)
     # Para apuntar la consola a los dominios de la plataforma de seguridad, cambiá estos valores.
+    # LEGACY/MODERN = destinos "protegidos" (detrás de la plataforma de seguridad).
+    # Cuando pongas la herramienta adelante, cambiá estos por su dominio y seteá
+    # LEGACY_DIRECT/MODERN_DIRECT con los origins de Render para el modo "comparar".
     envVars:
       - key: LEGACY
         value: https://biva-legacy.onrender.com
       - key: MODERN
+        value: https://biva-modern.onrender.com
+      - key: LEGACY_DIRECT
+        value: https://biva-legacy.onrender.com
+      - key: MODERN_DIRECT
         value: https://biva-modern.onrender.com

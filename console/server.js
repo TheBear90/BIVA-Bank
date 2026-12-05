@@ -17,6 +17,23 @@ const PORT = process.env.PORT || 8083;
 const norm = (u, d) => { let v = String(u || d).trim(); if (!/^https?:\/\//.test(v)) v = 'https://' + v; return v.replace(/\/+$/, ''); };
 const LEGACY = norm(process.env.LEGACY, 'http://legacy:8081');
 const MODERN = norm(process.env.MODERN, 'http://modern:8080');
+// Origins "directos" (sin la plataforma de seguridad adelante) para el modo
+// comparación. Si no se setean, se usan los mismos que los protegidos.
+const LEGACY_DIRECT = norm(process.env.LEGACY_DIRECT, process.env.LEGACY || 'http://legacy:8081');
+const MODERN_DIRECT = norm(process.env.MODERN_DIRECT, process.env.MODERN || 'http://modern:8080');
+const MAX_BOT = 30; // tope duro de requests por escenario de bot (modo seguro)
+
+function summarize(rows) {
+  let passed = 0, blocked = 0, na = 0; const lat = [];
+  for (const r of rows) {
+    for (const cell of [r.legacy, r.modern, r.direct && r.direct.legacy, r.direct && r.direct.modern].filter(Boolean)) {
+      if (cell.state === 'passed') passed++; else if (cell.state === 'blocked') blocked++; else if (cell.state === 'na') na++;
+      if (cell.ms) lat.push(cell.ms);
+    }
+  }
+  const avgMs = lat.length ? Math.round(lat.reduce((a, b) => a + b, 0) / lat.length) : null;
+  return { scenarios: rows.length, passed, blocked, na, avgMs };
+}
 
 function send(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -35,7 +52,10 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
 
   if (u.pathname === '/api/targets') {
-    return send(res, 200, { legacy: LEGACY, modern: MODERN });
+    return send(res, 200, {
+      protected: { legacy: LEGACY, modern: MODERN },
+      direct: { legacy: LEGACY_DIRECT, modern: MODERN_DIRECT }
+    });
   }
   if (u.pathname === '/api/health') {
     return send(res, 200, { ok: true, service: 'biva-console' });
@@ -43,9 +63,25 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname === '/api/run' && req.method === 'POST') {
     const body = await readBody(req);
     const names = Array.isArray(body.scenarios) && body.scenarios.length ? body.scenarios : ['all'];
+    const opts = { delay: body.delay || 300, botAttempts: Math.min(MAX_BOT, Math.max(1, body.botAttempts || 12)) };
+    // Targets: los que manda la UI (perfil), o los del server. Normalizados.
+    const P = body.targets || {};
+    const pLegacy = norm(P.legacy, LEGACY), pModern = norm(P.modern, MODERN);
     try {
-      const rows = await engine.run(LEGACY, MODERN, names, { delay: body.delay || 300, botAttempts: body.botAttempts || 12 });
-      return send(res, 200, { ok: true, legacy: LEGACY, modern: MODERN, rows });
+      if (body.compare) {
+        const D = body.directTargets || {};
+        const dLegacy = norm(D.legacy, LEGACY_DIRECT), dModern = norm(D.modern, MODERN_DIRECT);
+        const prot = await engine.run(pLegacy, pModern, names, opts);
+        const dir = await engine.run(dLegacy, dModern, names, opts);
+        const rows = prot.map((r, i) => ({
+          kind: r.kind, name: r.name, label: r.label,
+          direct: { legacy: (dir[i] || {}).legacy, modern: (dir[i] || {}).modern },
+          legacy: r.legacy, modern: r.modern
+        }));
+        return send(res, 200, { ok: true, compare: true, targets: { protected: { legacy: pLegacy, modern: pModern }, direct: { legacy: dLegacy, modern: dModern } }, rows, summary: summarize(rows) });
+      }
+      const rows = await engine.run(pLegacy, pModern, names, opts);
+      return send(res, 200, { ok: true, compare: false, targets: { legacy: pLegacy, modern: pModern }, rows, summary: summarize(rows) });
     } catch (e) {
       return send(res, 500, { ok: false, error: String(e) });
     }
