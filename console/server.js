@@ -1,9 +1,9 @@
 // ─────────────────────────────────────────────────────────────
-// BIVA Bank — Consola de demo F5 (tercera web).
+// BIVA Bank — Consola de demo (tercera web).
 // UI + backend que dispara ataques y tráfico contra las DOS apps (legacy y
 // modern) en simultáneo, server-to-server, y muestra la comparación.
 // El navegador habla solo con esta consola (same-origin); la consola hace los
-// requests a las apps, así F5 XC ve el status real y no hay problema de CORS.
+// requests a las apps, así la plataforma de seguridad ve el status real y no hay problema de CORS.
 // ─────────────────────────────────────────────────────────────
 'use strict';
 const http = require('http');

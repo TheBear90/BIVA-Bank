@@ -3,7 +3,7 @@
 //
 // Da identidad (token de demo), pertenencia de cuentas y datos coherentes, para
 // que exista un recorrido con sentido (login → operar sobre lo propio) y para
-// que F5 XC pueda mostrar riesgos de API reales: broken auth, BOLA y exposición
+// que la plataforma de seguridad pueda mostrar riesgos de API reales: broken auth, BOLA y exposición
 // de datos. Todo es determinístico y sintético: no hay usuarios, cuentas ni
 // dinero reales, y funciona igual en Vercel (stateless) y en contenedor.
 // ─────────────────────────────────────────────────────────────

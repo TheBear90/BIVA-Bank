@@ -100,7 +100,7 @@ module.exports = async function demoHandler(req, res, explicitPath) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  res.setHeader('X-F5-Demo-Lab', 'biva-bank-real-api-waap-lab');
+  res.setHeader('X-Demo-Lab', 'biva-bank-real-api-waap-lab');
   res.setHeader('X-BIVA-Bank-Demo', 'active-api');
 
   if (req.method === 'OPTIONS') {
@@ -129,16 +129,30 @@ module.exports = async function demoHandler(req, res, explicitPath) {
     });
   }
 
+  // Log estructurado (una línea JSON por request) a stdout. Listo para ingestar
+  // en cualquier SIEM / XDR / SOAR vendor-neutral. No incluye datos reales.
+  try {
+    console.log(JSON.stringify({
+      ts: new Date().toISOString(), event: 'api_request', app: 'biva-modern',
+      method: req.method, path: '/api/' + routeKey, status: 200,
+      scenario, severity: classification.severity,
+      apiRisk: apiFlow.apiRisk || null, detection: classification.expectedWaapDetection,
+      authenticated: apiFlow.authenticated, user: apiFlow.user || null,
+      src: String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0] || null,
+      ua: (req.headers && req.headers['user-agent']) || null
+    }));
+  } catch (_) {}
+
   return res.status(200).json({
     ok: true,
     app: 'BIVA Bank Digital Banking Demo',
-    lab: 'F5 Distributed Cloud WAAP / WAF Attack Lab',
+    lab: 'Web App & API Security — Attack Lab',
     endpoint: '/api/' + routeKey,
     endpointName: endpoint.name,
     endpointDescription: endpoint.description,
     object: endpoint.object,
     activeEndpoint: true,
-    domainFlow: 'demoshop.f5latam.app',
+    domainFlow: 'demo.bivabank.app',
     safety: 'Payloads are received as inert demo data. No command, callback, file read, SQL query, transfer, authentication, or banking operation is executed.',
     method: req.method,
     url: req.url,

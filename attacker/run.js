@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // ─────────────────────────────────────────────────────────────
-// BIVA Bank — Laboratorio de ataques para la demo de F5 Distributed Cloud.
+// BIVA Bank — Laboratorio de ataques para la demo de la plataforma de seguridad.
 //
 // Dispara contra las dos arquitecturas del banco (Legacy monolito y Modern
-// API/SPA) para ejercitar las capacidades de F5 XC:
+// API/SPA) para ejercitar las capacidades de la plataforma de seguridad:
 //   · WAF / Signatures      → sqli, xss, traversal, cmdi
 //   · API Protection        → ssrf, recon, api_abuse
-//   · Bot Defense           → credential_stuffing, enumeration, carding, scraping, scanner
+//   · Bot Mitigation           → credential_stuffing, enumeration, carding, scraping, scanner
 //
 // El tráfico sale server-to-server (no desde el navegador): apuntando LEGACY/
-// MODERN al dominio de F5 XC, cada request pasa por F5 con su status real.
+// MODERN al dominio de la plataforma de seguridad, cada request pasa por la plataforma con su status real.
 //
 // Seguridad: payloads inertes (firmas de libro de OWASP), datos sintéticos
 // (tarjetas de test que no funcionan), rate-limit fijo, sin evasión ni rotación
@@ -19,7 +19,7 @@
 //   node run.js                       # WAF + API + bots (todo)
 //   node run.js waf                   # solo firmas WAF
 //   node run.js api                   # solo API Protection
-//   node run.js bots                  # solo Bot Defense
+//   node run.js bots                  # solo Bot Mitigation
 //   node run.js sqli carding scraping # escenarios sueltos
 // ─────────────────────────────────────────────────────────────
 'use strict';
@@ -100,9 +100,9 @@ function verdict(res) {
   return `pasó al backend (${res.status}, firma=${res.sig})`;
 }
 
-// ── Bot Defense ──────────────────────────────────────────────
+// ── Bot Mitigation ──────────────────────────────────────────────
 // Ráfaga automatizada: UA no-navegador, sin cookies, cadencia de máquina.
-// No llevan firma de ataque: lo detecta Bot Defense por comportamiento, no el WAF.
+// No llevan firma de ataque: lo detecta Bot Mitigation por comportamiento, no el WAF.
 async function botBurst(base, build) {
   let ok = 0, blocked = 0, last = 0;
   for (let i = 0; i < N; i++) {
@@ -164,7 +164,7 @@ async function botBurstForm(base, build) {
 
 function botVerdict(x) {
   if (!x) return 'n/a';
-  return x.blocked ? `${x.blocked}/${x.blocked + x.ok} mitigados (Bot Defense)` : `${x.ok} pasaron (último ${x.last})`;
+  return x.blocked ? `${x.blocked}/${x.blocked + x.ok} mitigados (Bot Mitigation)` : `${x.ok} pasaron (último ${x.last})`;
 }
 
 // ── Orquestación ─────────────────────────────────────────────
@@ -217,11 +217,11 @@ async function main() {
   };
 
   printTable(['WAF / API Protection', 'BIVA Legacy (monolito)', 'BIVA Modern (API/SPA)'], sigRows);
-  printTable(['Bot Defense', 'BIVA Legacy', 'BIVA Modern'], botRows);
+  printTable(['Bot Mitigation', 'BIVA Legacy', 'BIVA Modern'], botRows);
 
-  console.log('\nSin F5 XC delante: todo "pasó al backend" / "pasaron".');
-  console.log('Con F5 XC: las firmas → "BLOQUEADO por WAF"; los bots → "mitigados (Bot Defense)".');
-  console.log('Revisá en XC: Security Events, API Discovery/Protection, Bot Defense y WAF violations.');
+  console.log('\nSin la plataforma de seguridad delante: todo "pasó al backend" / "pasaron".');
+  console.log('Con la plataforma de seguridad: las firmas → "BLOQUEADO por WAF"; los bots → "mitigados (Bot Mitigation)".');
+  console.log('Revisá en XC: Security Events, API Discovery/Protection, Bot Mitigation y WAF violations.');
 }
 
 main();

@@ -27,7 +27,7 @@ services:
       - "8080:8080"
     restart: unless-stopped
 
-  # Consola de seguridad F5: UI web que ataca legacy y modern a la vez y compara.
+  # Consola de seguridad: UI web que ataca legacy y modern a la vez y compara.
   #   http://localhost:8083
   console:
     build: ./console
@@ -55,7 +55,7 @@ services:
   # Atacante: NO corre solo. Se dispara a mano para generar el evento.
   #   docker compose run --rm attacker
   #   docker compose run --rm attacker sqli xss bot
-  # Para apuntar a tus dominios detrás de F5 XC:
+  # Para apuntar a tus dominios detrás de la plataforma de seguridad:
   #   docker compose run --rm -e LEGACY=https://legacy.tu-dominio \
   #     -e MODERN=https://banco.tu-dominio attacker
   attacker:

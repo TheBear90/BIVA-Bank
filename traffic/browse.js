@@ -2,8 +2,8 @@
 // Tráfico LEGÍTIMO continuo contra las dos apps de BIVA Bank.
 //
 // Importante para la demo: este tráfico sale server-to-server (no desde el
-// navegador), así que apuntando MODERN/LEGACY al dominio de F5 XC, cada request
-// pasa por F5 y se ve con su status real en Security Events, Requests y API
+// navegador), así que apuntando MODERN/LEGACY al dominio de la plataforma de seguridad, cada request
+// pasa por la plataforma y se ve con su status real en Security Events, Requests y API
 // Discovery. Recorre TODA la superficie de API para que Discovery arme el
 // inventario completo. Sin payloads maliciosos.
 'use strict';
@@ -51,7 +51,7 @@ async function hit(url, method = 'GET', body, headers = {}) {
 }
 
 // Recorrido autenticado coherente: login → token → operar sobre la cuenta PROPIA.
-// Genera una sesión de API con Authorization que F5 XC ve como flujo legítimo.
+// Genera una sesión de API con Authorization que la plataforma de seguridad ve como flujo legítimo.
 async function journey() {
   try {
     const r = await fetch(MODERN + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, body: JSON.stringify({ username: 'cliente1', password: 'demo-only' }) });

@@ -1,4 +1,4 @@
-# Despliegue de BIVA Bank (demo F5)
+# Despliegue de BIVA Bank (demo de seguridad)
 
 Dos formas de publicar, no excluyentes.
 
@@ -26,38 +26,38 @@ Publica **las dos arquitecturas** con URL pública, que es lo que necesita el re
 Límite del plan free: duermen tras 15 min de inactividad (~1 min para despertar). Para una
 demo, un health check cada pocos minutos los mantiene despiertos.
 
-## Poner F5 Distributed Cloud adelante
+## Poner la plataforma de seguridad adelante
 
-El dominio público de la demo apunta a F5 XC, y F5 XC usa las URLs de Render (o Vercel) como origin.
+El dominio público de la demo apunta a la plataforma de seguridad, y la plataforma de seguridad usa las URLs de Render (o Vercel) como origin.
 
 ```
    cliente / equipo
         │
         ▼
-   dominio demo  ──►  F5 Distributed Cloud (WAAP + API Protection + Bot Defense)
+   dominio demo  ──►  la plataforma de seguridad (WAAP + API Protection + Bot Mitigation)
         (DNS)              │
                            ├──►  origin:  biva-legacy  (Render)
                            └──►  origin:  biva-modern  (Render / Vercel)
 ```
 
 - Creá un **HTTP Load Balancer** por app, con su origin pool = la URL de Render.
-- Asigná WAF, API Protection y Bot Defense a cada LB.
-- El equipo entra por el dominio de F5 XC, no por la URL de Render directa.
+- Asigná WAF, API Protection y Bot Mitigation a cada LB.
+- El equipo entra por el dominio de la plataforma de seguridad, no por la URL de Render directa.
 
 ## Sobre el dominio
 
-- Ya usás `f5latam.app` en la demo (`demoshop.f5latam.app`). Alcanza con un subdominio
-  tuyo (por ejemplo `legacy.f5latam.app` y `banco.f5latam.app`) apuntado por F5 XC a los
+- Ya usás `bivabank.app` en la demo (`demo.bivabank.app`). Alcanza con un subdominio
+  tuyo (por ejemplo `legacy.bivabank.app` y `banco.bivabank.app`) apuntado por la plataforma de seguridad a los
   origins de Render. **No hace falta comprar nada.**
-- Si querés un dominio dedicado al banco (ej. `bivabank.app`), funciona igual: DNS → F5 XC → origins.
+- Si querés un dominio dedicado al banco (ej. `bivabank.app`), funciona igual: DNS → la plataforma de seguridad → origins.
 
 ## Correr el atacante contra el entorno publicado
 
 ```bash
 docker compose run --rm \
-  -e LEGACY=https://legacy.f5latam.app \
-  -e MODERN=https://banco.f5latam.app attacker
+  -e LEGACY=https://legacy.bivabank.app \
+  -e MODERN=https://banco.bivabank.app attacker
 ```
 
 El atacante corre desde tu máquina (o la del equipo), por fuera del navegador, para que
-F5 XC lo vea como tráfico real y lo pueda registrar o bloquear.
+la plataforma de seguridad lo vea como tráfico real y lo pueda registrar o bloquear.

@@ -23,7 +23,7 @@ function signature_label($scn) {
 }
 
 // Modo demostración: qué devolvería la app SIN protección. Todo sintético.
-// Con F5 XC en bloqueo, el request ni llega hasta acá.
+// Con la plataforma de seguridad en bloqueo, el request ni llega hasta acá.
 function demo_outcome($scn) {
   require_once __DIR__ . '/data.php';
   switch ($scn) {

@@ -19,6 +19,15 @@ $path   = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/') ?: '/';
 $method = $_SERVER['REQUEST_METHOD'];
 $scn    = classify_signature(json_encode([$_GET, $_POST, $path]));
 
+// Log estructurado (una línea JSON por request) a stderr → stdout del contenedor.
+// Listo para ingestar en cualquier SIEM / XDR / SOAR. Sin datos reales.
+error_log(json_encode([
+  'ts' => date('c'), 'event' => 'web_request', 'app' => 'biva-legacy',
+  'method' => $method, 'path' => $path, 'scenario' => $scn,
+  'src' => explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')[0] ?: null,
+  'ua' => $_SERVER['HTTP_USER_AGENT'] ?? null,
+]));
+
 function money($n, $cur = 'ARS') {
   $s = number_format(abs($n), 2, ',', '.');
   $sign = $n < 0 ? '-' : '';
@@ -86,13 +95,13 @@ function page($title, $body, $withMenu = true) {
      . ($logged && $withMenu
         ? "<div class=wrap><div class=menu>$menu</div><div class=content>$body</div></div>"
         : "<div style='max-width:960px;margin:0 auto'>$body</div>")
-     . "<div class=foot>BIVA Bank — Entorno de DEMOSTRACIÓN para F5 Distributed Cloud. Datos ficticios. No es un banco real.</div>"
+     . "<div class=foot>BIVA Bank — Entorno de DEMOSTRACIÓN para la plataforma de seguridad. Datos ficticios. No es un banco real.</div>"
      . "</body></html>";
 }
 
 // Si el request trae una firma de ataque, se inspecciona y responde en modo
 // demostración ANTES de la lógica del banco (como haría el WAF: mira el request,
-// no la sesión). Con F5 XC en bloqueo ni llega hasta acá.
+// no la sesión). Con la plataforma de seguridad en bloqueo ni llega hasta acá.
 if ($scn !== 'benign') {
   [$label, $sev] = signature_label($scn);
   header('X-Demo-Signature: ' . $scn);
@@ -102,7 +111,7 @@ if ($scn !== 'benign') {
     . "<p>Tipo: <b>" . htmlspecialchars($scn) . "</b> — " . htmlspecialchars($label) . " (severidad " . htmlspecialchars($sev) . ")</p></div>"
     . "<h2>Respuesta en modo demostración (sin protección)</h2>"
     . "<pre>" . htmlspecialchars(json_encode(demo_outcome($scn), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) . "</pre>"
-    . "<p style='color:#777'>Con F5 Distributed Cloud en modo bloqueo, esta solicitud no llega al backend del banco.</p>",
+    . "<p style='color:#777'>Con la plataforma de seguridad en modo bloqueo, esta solicitud no llega al backend del banco.</p>",
     false);
   exit;
 }
@@ -113,7 +122,7 @@ switch (true) {
     if (isset($_SESSION['uid'])) { header('Location: /inicio'); break; }
     page('Ingreso',
       "<div class=login-box><div class=hd>Ingreso a Banca en Línea</div><div class=bd>"
-      . "<div class=notice>Demo F5. Usuario: <b>demo</b> · Clave: <b>demo</b></div>"
+      . "<div class=notice>Demo. Usuario: <b>demo</b> · Clave: <b>demo</b></div>"
       . "<form method=post action=/login>"
       . "<div class=field><label>Usuario</label><input name=username value='demo' style='width:100%'></div>"
       . "<div class=field><label>Clave</label><input name=password type=password value='demo' style='width:100%'></div>"

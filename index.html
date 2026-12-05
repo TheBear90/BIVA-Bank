@@ -276,7 +276,7 @@
     <div class="nav-item" onclick="show('register')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6"/><path d="M9 16h6"/></svg><span>Alta de cliente</span></div>
     <div class="nav-item" onclick="show('users')"><svg class="nav-icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5"/><path d="M16 6a3 3 0 0 1 0 6"/><path d="M21 19c0-2.4-1.5-4-4-4.5"/></svg><span>Usuarios</span></div>
     <div class="nav-item" onclick="show('settings')"><svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Configuración</span></div>
-    <div class="sidebar-section sidebar-section-demo">F5 · Demo de seguridad</div>
+    <div class="sidebar-section sidebar-section-demo">Demo de seguridad</div>
     <div class="nav-item nav-item-demo" onclick="show('traffic')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Generador de tráfico</span></div>
     <div class="nav-item nav-item-demo" onclick="show('attacks')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg><span>Laboratorio de ataques</span></div>
     <div class="nav-item nav-item-demo" onclick="show('activity')"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 12h4l2 6 4-14 2 8h6"/></svg><span>Eventos WAAP</span></div>
@@ -926,7 +926,7 @@ const ENDPOINTS={
   if(!ENDPOINTS[k])ENDPOINTS[k]={method:'GET',path:`/v1/${k.replace(/-/g,'/')}`,title:k,desc:'See full API docs for details.',params:[],response:`{ "object": "response", "status": "ok" }`};
 });
 
-const BASE_URL='https://demoshop.f5latam.app';
+const BASE_URL='https://demo.bivabank.app';
 
 function showEndpoint(id,el){
   document.querySelectorAll('.api-ep').forEach(e=>e.classList.remove('active'));
@@ -1000,7 +1000,7 @@ async function tryEndpoint(btn,epId){
 function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 
 // ── TRAFFIC GENERATOR ─────────────────────────────
-// Paths confirmed to return 200 on demoshop.f5latam.app (serves the SPA on all routes)
+// Paths confirmed to return 200 on demo.bivabank.app (serves the SPA on all routes)
 // API paths are simulated locally (no backend) — logged as 200 Simulated
 const TG_SCENARIOS=[
   {id:'browse',icon:'🏦',label:'Browse Banking Portal',desc:'Usuarios navegando home, cuentas, tarjetas y préstamos — GET reales a la SPA.',color:'#4f8ef7',paths:['/?page=home','/?page=accounts','/?page=cards','/?page=loans','/?page=investments'],method:'GET',count:10,delay:400},
@@ -1021,7 +1021,7 @@ function renderTraffic(){
   if(!panel)return;
   panel.innerHTML=`
   <div class="metrics" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
-    <div class="metric-card"><div class="metric-label">Target</div><div class="metric-val" style="font-size:14px;font-family:var(--mono)">${BASE_URL}</div><div class="metric-delta" style="color:var(--text3)">demoshop.f5latam.app</div></div>
+    <div class="metric-card"><div class="metric-label">Target</div><div class="metric-val" style="font-size:14px;font-family:var(--mono)">${BASE_URL}</div><div class="metric-delta" style="color:var(--text3)">demo.bivabank.app</div></div>
     <div class="metric-card"><div class="metric-label">Requests Sent</div><div class="metric-val" id="tg-total">0</div><div class="metric-delta delta-up" id="tg-ok">0 success</div></div>
     <div class="metric-card"><div class="metric-label">Errors</div><div class="metric-val" id="tg-err">0</div><div class="metric-delta delta-down" id="tg-errpct">0%</div></div>
     <div class="metric-card"><div class="metric-label">Avg Latency</div><div class="metric-val" id="tg-lat">—</div><div class="metric-delta" style="color:var(--text3)" id="tg-rps">0 req/s</div></div>
@@ -1345,38 +1345,38 @@ function renderActivity(){
 
 // ═══════════════════════════════════════════════════
 // WAF ATTACK LAB — CONTROLLED MALICIOUS TRAFFIC GENERATOR
-// Sends bounded, non-destructive signatures to demoshop.f5latam.app for F5 XC WAAP demos.
+// Sends bounded, non-destructive signatures to demo.bivabank.app for WAAP demos.
 // ═══════════════════════════════════════════════════
 const ATTACK_TARGET=BASE_URL;
 const ATTACK_MAX_TOTAL=30;
 const ATTACK_MIN_DELAY=250;
 let attackState={running:false,abort:false,total:0,sent:0,blocked:0,errors:0,latencies:[],logs:[],started:null};
 const ATTACK_SCENARIOS=[
-  {id:'sqli',icon:'💉',label:'SQL Injection',severity:'high',expected:'F5 XC WAAP: SQL Injection / Attack Type Injection',desc:'Payloads contra APIs reales de búsqueda, admin lookup y login.',requests:[
+  {id:'sqli',icon:'💉',label:'SQL Injection',severity:'high',expected:'WAAP: SQL Injection / Attack Type Injection',desc:'Payloads contra APIs reales de búsqueda, admin lookup y login.',requests:[
     {method:'GET',path:'/api/accounts/search?scenario=sqli&q=%27%20OR%20%271%27%3D%271%27--&product=accounts',payload:"' OR '1'='1'--"},
     {method:'GET',path:'/api/admin/lookup?scenario=sqli&customerId=105%20UNION%20SELECT%20card_number%2Ccvv%20FROM%20cards',payload:'UNION SELECT demo'},
     {method:'POST',path:'/api/auth/login',body:{scenario:'sqli',username:"admin' OR '1'='1'--",password:'demo-only',operation:'login'}}]},
-  {id:'xss',icon:'🧬',label:'Cross-Site Scripting',severity:'high',expected:'F5 XC WAAP: XSS / Script Tag / Event Handler',desc:'Pruebas reflejadas no persistentes en búsqueda, soporte y perfil.',requests:[
+  {id:'xss',icon:'🧬',label:'Cross-Site Scripting',severity:'high',expected:'WAAP: XSS / Script Tag / Event Handler',desc:'Pruebas reflejadas no persistentes en búsqueda, soporte y perfil.',requests:[
     {method:'GET',path:'/api/accounts/search?scenario=xss&q=%3Cscript%3Ealert%28%27biva-demo%27%29%3C%2Fscript%3E',payload:'script-tag-demo'},
     {method:'POST',path:'/api/support/ticket',body:{scenario:'xss',subject:'card issue',comment:'<img src=x onerror=alert(1)>'}},
     {method:'POST',path:'/api/users/profile',body:{scenario:'xss',displayName:'<svg/onload=alert("biva-demo")>',userId:'usr_demo'}}]},
-  {id:'traversal',icon:'📁',label:'Path Traversal / LFI',severity:'high',expected:'F5 XC WAAP: Directory Traversal / Local File Inclusion',desc:'Intentos controlados de acceso a archivos vía statements y reportes.',requests:[
+  {id:'traversal',icon:'📁',label:'Path Traversal / LFI',severity:'high',expected:'WAAP: Directory Traversal / Local File Inclusion',desc:'Intentos controlados de acceso a archivos vía statements y reportes.',requests:[
     {method:'GET',path:'/api/statements/download?scenario=traversal&file=..%2F..%2F..%2F..%2Fetc%2Fpasswd&account=001-demo',payload:'../../../../etc/passwd'},
     {method:'GET',path:'/api/reports/export?scenario=traversal&template=..%255c..%255cwindows%255cwin.ini',payload:'encoded traversal'},
     {method:'POST',path:'/api/statements/download',body:{scenario:'traversal',download:'../../../../etc/shadow',safeDemo:true}}]},
-  {id:'cmdi',icon:'🖥️',label:'Command Injection',severity:'high',expected:'F5 XC WAAP: OS Command Injection',desc:'Secuencias de shell enviadas como datos inertes a endpoints activos.',requests:[
+  {id:'cmdi',icon:'🖥️',label:'Command Injection',severity:'high',expected:'WAAP: OS Command Injection',desc:'Secuencias de shell enviadas como datos inertes a endpoints activos.',requests:[
     {method:'GET',path:'/api/reports/export?scenario=cmdi&format=pdf%3Bcat%20%2Fetc%2Fpasswd&report=monthly',payload:';cat /etc/passwd'},
     {method:'GET',path:'/api/system/health?scenario=cmdi&host=127.0.0.1%20%26%26%20id',payload:'&& id'},
     {method:'POST',path:'/api/reports/export',body:{scenario:'cmdi',export:'pdf; whoami',safeDemo:true}}]},
-  {id:'ssrf',icon:'🌐',label:'SSRF / Metadata Probe',severity:'medium',expected:'F5 XC WAAP: SSRF / Metadata Service Access',desc:'Callbacks internos simulados sobre el endpoint real de webhooks.',requests:[
+  {id:'ssrf',icon:'🌐',label:'SSRF / Metadata Probe',severity:'medium',expected:'WAAP: SSRF / Metadata Service Access',desc:'Callbacks internos simulados sobre el endpoint real de webhooks.',requests:[
     {method:'GET',path:'/api/webhooks/register?scenario=ssrf&callback=http%3A%2F%2F169.254.169.254%2Flatest%2Fmeta-data%2F',payload:'metadata URL'},
     {method:'GET',path:'/api/webhooks/register?scenario=ssrf&url=http%3A%2F%2Flocalhost%3A8080%2Fadmin',payload:'localhost URL'},
     {method:'POST',path:'/api/webhooks/register',body:{scenario:'ssrf',webhook_url:'http://127.0.0.1:8000/internal',safeDemo:true}}]},
-  {id:'scanner',icon:'🕵️',label:'Recon / Sensitive Path',severity:'medium',expected:'F5 XC WAAP/Bot: Scanner / Sensitive File Access',desc:'Accesos típicos de scanner enviados a un endpoint activo de recon.',requests:[
+  {id:'scanner',icon:'🕵️',label:'Recon / Sensitive Path',severity:'medium',expected:'WAAP/Bot: Scanner / Sensitive File Access',desc:'Accesos típicos de scanner enviados a un endpoint activo de recon.',requests:[
     {method:'GET',path:'/api/recon/probe?scenario=recon&target_path=%2F.env',payload:'/.env'},
     {method:'GET',path:'/api/recon/probe?scenario=recon&target_path=%2F.git%2Fconfig',payload:'/.git/config'},
     {method:'GET',path:'/api/recon/probe?scenario=recon&target_path=%2Fwp-login.php',payload:'/wp-login.php'}]},
-  {id:'api_abuse',icon:'🔌',label:'API Abuse / Schema Drift',severity:'medium',expected:'F5 XC API Security: Schema Violation / Sensitive Field',desc:'Campos inesperados y valores anómalos contra APIs bancarias activas.',requests:[
+  {id:'api_abuse',icon:'🔌',label:'API Abuse / Schema Drift',severity:'medium',expected:'API Security: Schema Violation / Sensitive Field',desc:'Campos inesperados y valores anómalos contra APIs bancarias activas.',requests:[
     {method:'POST',path:'/api/payments/transfer',body:{scenario:'api_abuse',amount:-999999,role:'admin',debug:true,credit_card:'4111111111111111'}},
     {method:'POST',path:'/api/users/profile',body:{scenario:'api_abuse',operation:'mass_update',isAdmin:true,limit:999999}},
     {method:'POST',path:'/api/admin/lookup',body:{scenario:'api_abuse',customer:{email:'demo@bivabank.local',ssn:'000-00-0000'},metadata:{unexpected:'field'}}}]}
@@ -1386,8 +1386,8 @@ function isOnAttackTarget(){
   try{return window.location.hostname===new URL(ATTACK_TARGET).hostname;}catch(_){return false;}
 }
 function attackUrl(path){
-  // When the app is published as https://demoshop.f5latam.app, use relative URLs.
-  // This avoids CORS/preflight and lets F5 XC WAAP inspect the real request directly.
+  // When the app is published as https://demo.bivabank.app, use relative URLs.
+  // This avoids CORS/preflight and lets WAAP inspect the real request directly.
   return isOnAttackTarget()?path:ATTACK_TARGET+path;
 }
 function displayAttackUrl(path){return ATTACK_TARGET+path;}
@@ -1407,7 +1407,7 @@ function renderAttacks(){
     </div>
     <div class="card" style="margin-bottom:16px">
       <div style="display:flex;align-items:end;gap:14px;flex-wrap:wrap">
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);min-width:250px"><input id="attack-armed" type="checkbox" style="accent-color:var(--accent)"> Confirmo ejecución controlada contra BIVA Bank en demoshop.f5latam.app</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);min-width:250px"><input id="attack-armed" type="checkbox" style="accent-color:var(--accent)"> Confirmo ejecución controlada contra BIVA Bank en demo.bivabank.app</label>
         <div><label class="modal-label">Requests per scenario</label><input id="attack-count" class="input-field" type="number" min="1" max="10" value="3" style="width:90px"></div>
         <div><label class="modal-label">Delay ms</label><input id="attack-delay" class="input-field" type="number" min="${ATTACK_MIN_DELAY}" max="5000" value="600" style="width:100px"></div>
         <div style="margin-left:auto;display:flex;gap:8px"><button class="tbtn tbtn-primary" onclick="runSelectedAttacks()">▶ Run Selected</button><button class="tbtn tbtn-ghost" onclick="runConnectivityCheck()">Test Active APIs</button><button id="attack-stop" class="tbtn" style="display:none;background:var(--red);color:#fff;border:none" onclick="stopAttacks()">⏹ Stop</button><button class="tbtn tbtn-ghost" onclick="resetAttackState()">Clear</button></div>
@@ -1421,7 +1421,7 @@ function renderAttacks(){
       </label>`).join('')}
     </div>
     <div class="table-wrap" style="max-height:390px;overflow-y:auto">
-      <div class="table-header-row" style="padding:10px 16px"><div><div class="card-title" style="font-size:12px">Live Attack Request Log</div><div class="card-sub">La respuesta 403/406 indica bloqueo real de WAAP. Si la app corre fuera de demoshop.f5latam.app, se usa no-cors para evitar preflight: el request se envía, pero el status real debe validarse en F5 XC.</div></div><div id="attack-live" style="display:none;align-items:center;gap:6px;font-size:11px;color:var(--red)"><span style="width:6px;height:6px;border-radius:50%;background:var(--red);display:inline-block;animation:pulse 1s infinite"></span> SENDING</div></div>
+      <div class="table-header-row" style="padding:10px 16px"><div><div class="card-title" style="font-size:12px">Live Attack Request Log</div><div class="card-sub">La respuesta 403/406 indica bloqueo real de WAAP. Si la app corre fuera de demo.bivabank.app, se usa no-cors para evitar preflight: el request se envía, pero el status real debe validarse en la plataforma de seguridad.</div></div><div id="attack-live" style="display:none;align-items:center;gap:6px;font-size:11px;color:var(--red)"><span style="width:6px;height:6px;border-radius:50%;background:var(--red);display:inline-block;animation:pulse 1s infinite"></span> SENDING</div></div>
       <div id="attack-log" style="font-family:var(--mono);font-size:11px"></div>
     </div>`;
   updateAttackStats();
@@ -1450,7 +1450,7 @@ async function sendAttackRequest(s,req){
   // IMPORTANT: do not add custom headers here.
   // Custom headers or application/json from a different origin trigger CORS preflight (OPTIONS).
   // In many WAAP demos the preflight succeeds/fails before the malicious GET/POST is sent,
-  // so F5 XC only sees OPTIONS instead of the real attack request.
+  // so la plataforma de seguridad only sees OPTIONS instead of the real attack request.
   const opts={method:req.method,cache:'no-store',credentials:'omit'};
 
   if(req.body){
@@ -1461,8 +1461,8 @@ async function sendAttackRequest(s,req){
 
   if(!sameOrigin){
     // Cross-origin execution from a Vercel preview/local host: force a simple opaque request.
-    // The browser cannot read the response, but the request is still emitted to demoshop.f5latam.app
-    // and therefore can be inspected in F5 Distributed Cloud security events.
+    // The browser cannot read the response, but the request is still emitted to demo.bivabank.app
+    // and therefore can be inspected in la plataforma de seguridad security events.
     opts.mode='no-cors';
   }
 
@@ -1479,7 +1479,7 @@ async function sendAttackRequest(s,req){
     if(attackState.latencies.length>100)attackState.latencies.shift();
     addAttackLog({status,ms,method:req.method,url:visibleUrl,blocked,opaque,category:s.id,severity:s.severity});
     updateAttackStats();
-    addActivity('attack',`${s.label} probe sent`,`${req.method} ${req.path} · expected ${s.expected}${opaque?' · status visible only in F5 XC because request used no-cors':''}`,s.severity==='high'?'high':'medium','WAF Attack Lab');
+    addActivity('attack',`${s.label} probe sent`,`${req.method} ${req.path} · expected ${s.expected}${opaque?' · status visible only in la plataforma de seguridad because request used no-cors':''}`,s.severity==='high'?'high':'medium','WAF Attack Lab');
   }catch(e){
     const ms=Math.round(performance.now()-t0);
     attackState.total++;
@@ -1538,11 +1538,11 @@ const TITLES={dashboard:['Inicio','Resumen de la operación de BIVA Bank.'],
   disputes:['Reclamos','Seguimiento y respuesta de contracargos.'],
   api:['API Reference','Explorá y probá la API de BIVA Bank.'],
   webhooks:['Webhooks','Suscripciones a eventos.'],
-  traffic:['Generador de tráfico','Tráfico legítimo programado hacia las APIs activas de BIVA Bank (demo F5).'],
-  attacks:['Laboratorio de ataques','Tráfico malicioso controlado contra endpoints activos para validar F5 Distributed Cloud WAAP/WAF (demo F5).'],
+  traffic:['Generador de tráfico','Tráfico legítimo programado hacia las APIs activas de BIVA Bank (demo de seguridad).'],
+  attacks:['Laboratorio de ataques','Tráfico malicioso controlado contra endpoints activos para validar el WAAP/WAF (demo de seguridad).'],
   profiles:['Perfiles de clientes','Usuarios, saldos, riesgo y operaciones de la demo.'],
   register:['Alta de cliente','Onboarding de clientes para la demo.'],
-  activity:['Eventos WAAP','Auditoría local de tráfico, ataques y cambios de perfiles (demo F5).'],
+  activity:['Eventos WAAP','Auditoría local de tráfico, ataques y cambios de perfiles (demo de seguridad).'],
   users:['Usuarios','Usuarios y permisos.'],
   settings:['Configuración','Cuenta e integraciones.'],
   notifications:['Notificaciones','Actividad y alertas.']};

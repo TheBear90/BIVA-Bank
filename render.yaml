@@ -8,7 +8,7 @@
 #   3. Quedan dos servicios con URL https pública:
 #        biva-legacy  (monolito PHP)
 #        biva-modern  (API + SPA)
-#   4. En F5 Distributed Cloud, usá esas URLs como origin de cada Load Balancer.
+#   4. En la plataforma de seguridad, usá esas URLs como origin de cada Load Balancer.
 #
 # Nota: el plan free duerme tras 15 min de inactividad (~1 min para despertar).
 # Para una demo, un health check cada pocos minutos lo mantiene despierto.
@@ -29,7 +29,7 @@ services:
     dockerContext: .
     healthCheckPath: /api/system/health
 
-  # Consola de seguridad F5: ataca las dos apps a la vez y compara.
+  # Consola de seguridad: ataca las dos apps a la vez y compara.
   - type: web
     name: biva-console
     runtime: docker
@@ -39,7 +39,7 @@ services:
     healthCheckPath: /api/health
     # URLs públicas completas de las otras dos apps. (fromService:host devuelve solo
     # el nombre del servicio, sin el dominio, así que se fijan explícitas.)
-    # Para apuntar la consola a los dominios de F5 XC, cambiá estos valores.
+    # Para apuntar la consola a los dominios de la plataforma de seguridad, cambiá estos valores.
     envVars:
       - key: LEGACY
         value: https://biva-legacy.onrender.com
