@@ -1,0 +1,54 @@
+# Entorno local completo de la demo BIVA Bank.
+#   docker compose up -d --build        → levanta legacy, modern y tráfico legítimo
+#   docker compose run --rm attacker     → corre todos los escenarios de ataque
+#   docker compose run --rm attacker sqli xss bot
+#
+# Apps:
+#   Legacy (monolito PHP):  http://localhost:8081
+#   Modern (API + SPA):     http://localhost:8080
+services:
+  legacy:
+    build: ./legacy
+    container_name: biva-legacy
+    environment:
+      PORT: "8081"
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+  modern:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: biva-modern
+    environment:
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  # Tráfico legítimo continuo (línea base de "buenos"). Opcional.
+  traffic:
+    build: ./traffic
+    container_name: biva-traffic
+    environment:
+      LEGACY: http://legacy:8081
+      MODERN: http://modern:8080
+      DELAY_MS: "1200"
+    depends_on: [legacy, modern]
+    restart: unless-stopped
+
+  # Atacante: NO corre solo. Se dispara a mano para generar el evento.
+  #   docker compose run --rm attacker
+  #   docker compose run --rm attacker sqli xss bot
+  # Para apuntar a tus dominios detrás de F5 XC:
+  #   docker compose run --rm -e LEGACY=https://legacy.tu-dominio \
+  #     -e MODERN=https://banco.tu-dominio attacker
+  attacker:
+    build: ./attacker
+    container_name: biva-attacker
+    environment:
+      LEGACY: http://legacy:8081
+      MODERN: http://modern:8080
+    depends_on: [legacy, modern]
+    profiles: ["manual"]

@@ -1,0 +1,30 @@
+# Despliegue gratis en Render (https://render.com) de las DOS apps del banco,
+# para que el equipo acceda por una URL pública. No afecta el deploy en Vercel
+# (ese sigue usando vercel.json + /api).
+#
+# Pasos:
+#   1. Subí este repo a GitHub (ya está).
+#   2. En Render: New > Blueprint > conectá el repo > usa este render.yaml.
+#   3. Quedan dos servicios con URL https pública:
+#        biva-legacy  (monolito PHP)
+#        biva-modern  (API + SPA)
+#   4. En F5 Distributed Cloud, usá esas URLs como origin de cada Load Balancer.
+#
+# Nota: el plan free duerme tras 15 min de inactividad (~1 min para despertar).
+# Para una demo, un health check cada pocos minutos lo mantiene despierto.
+services:
+  - type: web
+    name: biva-legacy
+    runtime: docker
+    plan: free
+    dockerfilePath: ./legacy/Dockerfile
+    dockerContext: ./legacy
+    healthCheckPath: /
+
+  - type: web
+    name: biva-modern
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/system/health
