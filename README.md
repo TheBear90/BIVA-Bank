@@ -25,9 +25,10 @@ ambas y arma una tabla comparativa; un generador de tráfico legítimo da la lí
 ```text
 index.html                 # BIVA Modern — SPA (dashboard, APIs, laboratorio de demo F5)
 vercel.json                # Deploy en Vercel: rewrites de SPA + headers para /api/*
-api/                       # Funciones serverless de la app moderna
-  _demo-handler.js         #   handler común (clasifica firmas, responde en modo demo)
-  system/health.js, accounts/search.js, auth/login.js, payments/transfer.js, …
+api/                       # App moderna — serverless
+  [...path].js             #   única función Vercel: enruta todo /api/* al handler
+  _demo-handler.js         #   handler común (clasifica firmas y flujo de API)
+  _demo-state.js           #   identidad (token), pertenencia de cuentas, datos sintéticos
 
 legacy/                    # BIVA Legacy — monolito PHP server-side
   public/index.php         #   router + vistas (ingreso, cuentas, transferencias, resúmenes)
@@ -114,11 +115,13 @@ sobre sus formularios y parámetros.
 
 ### BIVA Modern (`index.html` + `api/`)
 
-Misma entidad, arquitectura actual: SPA que consume una API JSON serverless. Además de las
-mismas clases web, aparece la superficie propia de API: SSRF, acceso a rutas sensibles (recon),
-abuso de API con campos sensibles, y endpoints activos que no están en el inventario declarado
-(shadow APIs). Se despliega en Vercel (`vercel.json` + `api/`) **o** como contenedor
-(`server/`) para hosts con Docker.
+Misma entidad, arquitectura actual: SPA que consume una API JSON serverless con un **flujo de
+identidad real** — `login` emite un token, las rutas protegidas lo exigen, y las cuentas tienen
+dueño. Eso da un recorrido con sentido (login → operar sobre lo propio) y habilita riesgos de
+API que el monolito no tiene: **Broken Authentication** (ruta protegida sin token), **BOLA**
+(un usuario accede a la cuenta de otro), **token adulterado**, además de SSRF, recon, abuso de
+API con campos sensibles y shadow APIs. Se despliega en Vercel (`vercel.json` + `api/`, una sola
+función catch-all) **o** como contenedor (`server/`) para hosts con Docker.
 
 ---
 
@@ -145,6 +148,9 @@ GET/POST /api/support/ticket     GET/POST /api/cart/checkout
 | SSRF / Metadata | Modern | `/api/webhooks/register` | API Protection |
 | Recon / Sensitive Path | Modern | `/api/recon/probe` | API Discovery |
 | API Abuse / campos sensibles | Modern | `/api/payments/transfer`, `/api/users/profile` | API Protection / schema |
+| Broken Authentication | Modern | ruta protegida sin token | API Protection / auth |
+| BOLA (objeto ajeno) | Modern | token de un usuario accede a cuenta de otro | API Protection / authz |
+| Token adulterado | Modern | `Authorization` con token inválido | API Protection / auth |
 | Credential stuffing | Legacy + Modern | `/login`, `/api/auth/login` | Bot Defense |
 | Enumeración de cuentas | Modern | `/api/accounts/search?customerId=…` | Bot Defense |
 | Card testing (carding) | Modern | `/api/payments/transfer` (tarjetas de test) | Bot Defense |
@@ -182,7 +188,7 @@ Variables: `LEGACY`, `MODERN` (URLs de destino), `DELAY_MS` (piso 250), `BOT_ATT
 ### Grupos de escenarios
 
 - `waf` → `sqli`, `xss`, `traversal`, `cmdi`
-- `api` → `ssrf`, `recon`, `api_abuse`
+- `api` → `ssrf`, `recon`, `api_abuse`, `broken_auth`, `bola`, `token_tamper`
 - `bots` → `credential_stuffing`, `enumeration`, `carding`, `scraping`, `scanner`
 
 ### Visibilidad en F5 XC

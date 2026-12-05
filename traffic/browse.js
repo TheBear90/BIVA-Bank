@@ -37,15 +37,36 @@ const LEGACY_PATHS = ['/', '/inicio', '/movimientos?q=Transferencia', '/movimien
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
-async function hit(url, method = 'GET', body) {
+async function hit(url, method = 'GET', body, headers = {}) {
   try {
-    const opts = { method, headers: { 'X-Demo-Traffic': 'legit-user', 'User-Agent': UA } };
+    const opts = { method, headers: { 'X-Demo-Traffic': 'legit-user', 'User-Agent': UA, ...headers } };
     if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
     const r = await fetch(url, opts);
     console.log(new Date().toISOString(), method, r.status, url);
+    return r;
   } catch (e) {
     console.log(new Date().toISOString(), method, 'ERR', url, String(e).slice(0, 40));
+    return null;
   }
+}
+
+// Recorrido autenticado coherente: login → token → operar sobre la cuenta PROPIA.
+// Genera una sesión de API con Authorization que F5 XC ve como flujo legítimo.
+async function journey() {
+  try {
+    const r = await fetch(MODERN + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, body: JSON.stringify({ username: 'cliente1', password: 'demo-only' }) });
+    const j = await r.json();
+    const token = j && j.demoResponse && j.demoResponse.token;
+    console.log(new Date().toISOString(), 'POST', r.status, MODERN + '/api/auth/login (journey)');
+    if (!token) return;
+    const auth = { Authorization: 'Bearer ' + token };
+    await sleep(400);
+    await hit(MODERN + '/api/accounts/search?account=1004', 'GET', null, auth);   // cuenta propia
+    await sleep(400);
+    await hit(MODERN + '/api/payments/transfer', 'POST', { amount: 2500, currency: 'ARS', fromAccount: '1004', toAccount: '1008' }, auth);
+    await sleep(400);
+    await hit(MODERN + '/api/statements/download?account=1004&period=2026-11', 'GET', null, auth);
+  } catch (_) {}
 }
 
 async function main() {
@@ -59,6 +80,8 @@ async function main() {
     // Intercala navegación del monolito
     await hit(LEGACY + pick(LEGACY_PATHS));
     await sleep(DELAY_MS);
+    // Cada tanto, un recorrido autenticado completo (login → operar sobre lo propio)
+    if (i % 5 === 4) { await journey(); await sleep(DELAY_MS); }
     i++;
   }
 }

@@ -2,10 +2,14 @@
 
 Dos formas de publicar, no excluyentes.
 
-## Opción A — Vercel (solo app moderna, como hasta ahora)
+## Opción A — Vercel (solo app moderna)
 
-La app moderna sigue funcionando en Vercel sin cambios: `index.html` + `/api/*` + `vercel.json`.
-No requiere nada de este PR. Sirve para la parte de WAAP/API, pero **no** incluye el monolito legacy.
+La app moderna corre en Vercel: `index.html` + `/api/*` + `vercel.json`. Sirve para la parte
+de WAAP/API, pero **no** incluye el monolito legacy.
+
+> El plan Hobby de Vercel permite máximo **12 funciones serverless**. Por eso todas las rutas
+> de `/api/*` se unificaron en una sola función catch-all (`api/[...path].js`): así no supera
+> el límite y el preview deja de fallar. Si preferís no depender de Vercel, usá la Opción B.
 
 ## Opción B — Render (las dos apps, gratis y públicas) — recomendada para la demo dual
 

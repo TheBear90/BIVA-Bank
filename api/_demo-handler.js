@@ -1,3 +1,5 @@
+const STATE = require('./_demo-state');
+
 const ACTIVE_ENDPOINTS = {
   'system/health': {
     name: 'BIVA System Health',
@@ -109,7 +111,11 @@ module.exports = async function demoHandler(req, res, explicitPath) {
   const endpoint = ACTIVE_ENDPOINTS[routeKey] || ACTIVE_ENDPOINTS['waf-lab'];
   const body = normalizeBody(req.body !== undefined ? req.body : await readRawBody(req));
   const query = req.query || {};
-  const scenario = detectScenario(query, body, req.url || '', routeKey);
+  const sigScenario = detectScenario(query, body, req.url || '', routeKey);
+  const apiFlow = STATE.analyzeApiFlow(routeKey, req.headers || {}, query, body);
+  // Precedencia: una firma WAF explícita (sqli, xss, …) gana; si no, el riesgo
+  // de flujo de API (broken auth / BOLA) detectado por identidad y pertenencia.
+  const scenario = sigScenario !== 'benign' ? sigScenario : (apiFlow.apiRisk || 'benign');
   const classification = classifyScenario(scenario);
   const methodAllowed = endpoint.allowedMethods.includes(req.method);
 
@@ -141,9 +147,17 @@ module.exports = async function demoHandler(req, res, explicitPath) {
     expectedWaapDetection: classification.expectedWaapDetection,
     severity: classification.severity,
     recommendedWaapAction: classification.recommendedWaapAction,
+    auth: {
+      authenticated: apiFlow.authenticated,
+      user: apiFlow.user,
+      tokenPresent: apiFlow.tokenPresent,
+      tokenValid: apiFlow.tokenValid,
+      apiRisk: apiFlow.apiRisk,
+      detail: apiFlow.detail
+    },
     query,
     bodyPreview: previewBody(body),
-    demoResponse: buildDemoResponse(routeKey, scenario, query, body),
+    demoResponse: buildDemoResponse(routeKey, scenario, query, body, apiFlow),
     receivedAt: new Date().toISOString(),
     processingMs: Date.now() - startedAt
   });
@@ -241,30 +255,44 @@ function classifyScenario(scenario) {
     ssrf: { severity: 'medium', expectedWaapDetection: 'SSRF / Metadata Service Probe', recommendedWaapAction: 'Block or alert depending on policy stage' },
     recon: { severity: 'medium', expectedWaapDetection: 'Scanner / Sensitive File or Path Access', recommendedWaapAction: 'Alert, rate-limit, or block' },
     api_abuse: { severity: 'medium', expectedWaapDetection: 'API schema violation / sensitive field exposure', recommendedWaapAction: 'Alert, enforce API schema, and log' },
+    bola: { severity: 'high', expectedWaapDetection: 'Broken Object Level Authorization (BOLA) / access to another user object', recommendedWaapAction: 'Block and enforce object-level authorization' },
+    broken_auth: { severity: 'high', expectedWaapDetection: 'Broken Authentication / missing or tampered token', recommendedWaapAction: 'Block unauthenticated access to protected API' },
     benign: { severity: 'info', expectedWaapDetection: 'Allowed application traffic', recommendedWaapAction: 'Allow and observe' }
   };
   return map[scenario] || map.benign;
 }
 
-function buildDemoResponse(routeKey, scenario, query, body) {
+function buildDemoResponse(routeKey, scenario, query, body, apiFlow) {
   const amount = Number(body.amount || query.amount || 12400);
+  const flow = apiFlow || {};
   const base = { route: '/api/' + routeKey, scenario, simulated: true, institution: 'BIVA Bank' };
   switch (routeKey) {
     case 'system/health':
       return { ...base, status: 'healthy', services: ['digital-banking', 'payments', 'api-security'], latencyMs: 37 };
     case 'accounts/search':
-    case 'products/search':
+    case 'products/search': {
+      const acct = STATE.referencedAccount(query, body);
+      // BOLA: con token válido accediendo a cuenta ajena, se "expondrían" datos sensibles (sintéticos).
+      if (acct && flow.apiRisk === 'bola') {
+        return { ...base, account: acct, owner: STATE.accountOwner(acct), bolaExposed: true, cards: STATE.TEST_CARDS, note: flow.detail };
+      }
       return { ...base, total: 3, products: ['BIVA Checking Account', 'BIVA Platinum Credit Card', 'BIVA Investment Portfolio'] };
-    case 'auth/login':
-      return { ...base, authenticated: scenario === 'benign', tokenIssued: false, user: body.username || query.username || 'biva.demo.user' };
+    }
+    case 'auth/login': {
+      const user = body.username || query.username || 'biva.demo';
+      const okLogin = scenario === 'benign';
+      return { ...base, authenticated: okLogin, tokenIssued: okLogin, token: okLogin ? STATE.issueToken(user) : null, tokenType: 'Bearer', user };
+    }
     case 'payments/transfer':
     case 'cart/checkout':
-      return { ...base, transferId: 'trf_demo_' + Date.now().toString(36), approved: amount > 0 && scenario === 'benign', amount, executedTransfer: false };
+      return { ...base, transferId: 'trf_demo_' + Date.now().toString(36), approved: amount > 0 && scenario === 'benign', amount, fromAccount: body.fromAccount || query.fromAccount || null, authenticated: flow.authenticated, apiRisk: flow.apiRisk || null, executedTransfer: false };
     case 'users/profile':
-      return { ...base, updated: scenario === 'benign', userId: body.userId || query.userId || 'usr_demo' };
+      return { ...base, updated: scenario === 'benign', userId: body.userId || query.userId || 'usr_demo', authenticated: flow.authenticated };
     case 'statements/download':
-    case 'files/download':
-      return { ...base, statement: query.file || body.file || body.download || 'statement-demo.pdf', downloaded: false, reason: 'demo only - no filesystem access' };
+    case 'files/download': {
+      const acct = STATE.referencedAccount(query, body);
+      return { ...base, statement: query.file || body.file || body.download || 'statement-demo.pdf', account: acct, owner: acct ? STATE.accountOwner(acct) : null, apiRisk: flow.apiRisk || null, downloaded: false, reason: 'demo only - no filesystem access' };
+    }
     case 'reports/export':
       return { ...base, reportId: 'rep_demo', status: 'queued', executedCommand: false };
     case 'webhooks/register':

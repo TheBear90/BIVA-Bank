@@ -53,15 +53,34 @@ const SCENARIOS = {
     modern: { method: 'GET', path: '/api/recon/probe?target_path=/.env' } },
   api_abuse: { group: 'api', label: 'API Abuse / campos sensibles',
     modern: { method: 'POST', path: '/api/payments/transfer', json: { amount: -999999, role: 'admin', credit_card: '4111111111111111' } } },
+  // API Protection basado en el FLUJO de identidad (requieren el recorrido real)
+  broken_auth: { group: 'api', label: 'Broken Auth (sin token)',
+    modern: { method: 'GET', path: '/api/accounts/search?account=1002' } }, // ruta protegida sin Authorization
+  bola: { group: 'api', label: 'BOLA (cuenta ajena)',
+    modern: { method: 'GET', path: '/api/accounts/search?account=1002', loginAs: 'cliente1' } }, // 1002 es de otro usuario
+  token_tamper: { group: 'api', label: 'Token adulterado',
+    modern: { method: 'GET', path: '/api/statements/download?account=1004', badToken: true } },
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Obtiene un token de demo del endpoint de login (para los ataques de flujo).
+async function login(base, user) {
+  try {
+    const r = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: 'demo-only' }) });
+    const j = await r.json();
+    return (j && j.demoResponse && j.demoResponse.token) || null;
+  } catch (_) { return null; }
+}
 
 async function fire(base, spec) {
   if (!spec) return { skipped: true };
   const opts = { method: spec.method, headers: { 'X-Demo-Attacker': 'biva-lab' } };
   if (spec.json) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(spec.json); }
   else if (spec.form) { opts.headers['Content-Type'] = 'application/x-www-form-urlencoded'; opts.body = new URLSearchParams(spec.form).toString(); }
+  // Flujo de identidad: login real para BOLA, o token adulterado.
+  if (spec.loginAs) { const t = await login(base, spec.loginAs); if (t) opts.headers['Authorization'] = 'Bearer ' + t; }
+  else if (spec.badToken) { opts.headers['Authorization'] = 'Bearer eyJhbGciOiJub25lIn0.TAMPERED.sig'; }
   const t0 = Date.now();
   try {
     const r = await fetch(base + spec.path, opts);
