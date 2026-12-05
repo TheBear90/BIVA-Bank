@@ -37,14 +37,11 @@ services:
     dockerfilePath: ./console/Dockerfile
     dockerContext: ./console
     healthCheckPath: /api/health
+    # URLs públicas completas de las otras dos apps. (fromService:host devuelve solo
+    # el nombre del servicio, sin el dominio, así que se fijan explícitas.)
+    # Para apuntar la consola a los dominios de F5 XC, cambiá estos valores.
     envVars:
       - key: LEGACY
-        fromService:
-          type: web
-          name: biva-legacy
-          property: host
+        value: https://biva-legacy.onrender.com
       - key: MODERN
-        fromService:
-          type: web
-          name: biva-modern
-          property: host
+        value: https://biva-modern.onrender.com
