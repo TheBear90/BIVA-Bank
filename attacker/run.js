@@ -72,6 +72,11 @@ const SCENARIOS = {
     modern: { method: 'POST', path: '/api/admin/console', json: { user: 'admin' } } },
   impossible_travel: { group: 'access', label: 'Viaje imposible (ZTNA)',
     modern: { method: 'GET', path: '/api/admin/console', headers: { 'X-Device-Posture': 'managed', 'X-Geo-Trust': 'trusted', 'X-Mfa': 'passed', 'X-Access-Pattern': 'impossible-travel' } } },
+  // Client-side / Magecart
+  magecart: { group: 'clientside', label: 'Formjacking / Magecart',
+    modern: { method: 'POST', path: '/api/payment/collect', json: { pan: '4111111111111111', cvv: '123', exp: '12/29' } } },
+  script_tamper: { group: 'clientside', label: 'Script no autorizado en pago',
+    modern: { method: 'GET', path: '/api/payment/scripts' } },
 };
 
 const REAL_UAS = [
@@ -199,6 +204,7 @@ function resolve(names) {
     else if (n === 'api') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'api'));
     else if (n === 'ai') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'ai'));
     else if (n === 'access') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'access'));
+    else if (n === 'clientside') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'clientside'));
     else if (n === 'bots') out.push(...Object.keys(BOTS));
     else out.push(n);
   }
@@ -207,7 +213,7 @@ function resolve(names) {
 
 async function main() {
   const pick = process.argv.slice(2);
-  const names = resolve(pick.length ? pick : ['waf', 'api', 'ai', 'access', 'bots']);
+  const names = resolve(pick.length ? pick : ['waf', 'api', 'ai', 'access', 'clientside', 'bots']);
   console.log('BIVA Bank — Laboratorio de ataques');
   console.log('Legacy:', LEGACY, '| Modern:', MODERN, '| delay:', DELAY_MS + 'ms | bot N:', N, '\n');
 

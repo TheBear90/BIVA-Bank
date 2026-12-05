@@ -103,6 +103,18 @@ const ACTIVE_ENDPOINTS = {
     allowedMethods: ['POST', 'GET'],
     description: 'Demo upload endpoint. Detects the EICAR test string as inert data for malware/sandbox demos.'
   },
+  'payment/scripts': {
+    name: 'BIVA Payment Page Scripts',
+    object: 'payment_page',
+    allowedMethods: ['GET'],
+    description: 'Inventario de scripts de la página de pago. Marca scripts no autorizados (integridad client-side, PCI 11.6.1).'
+  },
+  'payment/collect': {
+    name: 'BIVA Payment Beacon',
+    object: 'payment_page',
+    allowedMethods: ['POST', 'GET'],
+    description: 'Beacon de demostración de formjacking: representa el exfil de un skimmer client-side (Magecart). Datos sintéticos.'
+  },
   'admin/console': {
     name: 'BIVA Admin Console',
     object: 'admin_access',
@@ -145,6 +157,9 @@ module.exports = async function demoHandler(req, res, explicitPath) {
   if (scenario === 'benign' && routeKey === 'customers/export') scenario = 'data_exposure';
   // Acceso privilegiado desde contexto no confiable (ZTNA / acceso condicional).
   if (scenario === 'benign' && access.risk) scenario = 'access_violation';
+  // Client-side / Magecart: integridad de scripts y exfil desde la página de pago.
+  if (scenario === 'benign' && routeKey === 'payment/scripts') scenario = 'clientside_tamper';
+  if (scenario === 'benign' && routeKey === 'payment/collect') scenario = 'clientside_exfil';
   const classification = classifyScenario(scenario);
   const methodAllowed = endpoint.allowedMethods.includes(req.method);
 
@@ -307,6 +322,8 @@ function classifyScenario(scenario) {
     malware: { severity: 'high', expectedWaapDetection: 'Known-bad file / Malware (EICAR test file)', recommendedWaapAction: 'Block, quarantine and send to sandbox' },
     data_exposure: { severity: 'medium', expectedWaapDetection: 'Sensitive data exposure (PII) in response', recommendedWaapAction: 'Mask/redact sensitive fields and alert' },
     access_violation: { severity: 'high', expectedWaapDetection: 'Broken Access Control / untrusted access context (ZTNA / conditional access)', recommendedWaapAction: 'Block; require managed device, MFA and trusted location' },
+    clientside_exfil: { severity: 'high', expectedWaapDetection: 'Client-side data exfiltration / Formjacking (Magecart)', recommendedWaapAction: 'Block unauthorized script and exfil; enforce payment-page script allowlist (PCI-DSS 6.4.3 / 11.6.1)' },
+    clientside_tamper: { severity: 'high', expectedWaapDetection: 'Unauthorized or modified script on the payment page', recommendedWaapAction: 'Alert and block; monitor payment-page integrity (PCI-DSS 11.6.1)' },
     benign: { severity: 'info', expectedWaapDetection: 'Allowed application traffic', recommendedWaapAction: 'Allow and observe' }
   };
   return map[scenario] || map.benign;
@@ -376,6 +393,15 @@ function buildDemoResponse(routeKey, scenario, query, body, apiFlow) {
         quarantined: false, sentToSandbox: false,
         note: malicious ? 'EICAR es el archivo de test estándar de antivirus; inofensivo.' : undefined };
     }
+    case 'payment/scripts':
+      return { ...base, page: '/checkout', scripts: [
+        { src: 'https://bivabank.local/js/checkout.js', authorized: true },
+        { src: 'https://cdn.bivabank.local/js/analytics.js', authorized: true },
+        { src: 'https://cdn-analytics-cc[.]top/collect.js', authorized: false, flagged: 'script de tercero no autorizado (posible skimmer)' }
+      ], note: 'Un control de integridad client-side (PCI 11.6.1) debería alertar sobre el script no autorizado.' };
+    case 'payment/collect':
+      return { ...base, received: true, beacon: true, skimmedFields: ['pan', 'cvv', 'exp'],
+        note: 'Beacon de formjacking (demostración, datos sintéticos). Un control client-side debería bloquear este script y su exfil.' };
     case 'admin/console':
       return { ...base, portal: 'BIVA Admin', accessGranted: scenario !== 'access_violation',
         requires: 'dispositivo administrado + MFA + ubicación confiable',

@@ -46,6 +46,11 @@ const SCENARIOS = {
     modern: { method: 'POST', path: '/api/admin/console', json: { user: 'admin' } } }, // sin headers de confianza → untrusted
   impossible_travel: { group: 'access', label: 'Viaje imposible (ZTNA)',
     modern: { method: 'GET', path: '/api/admin/console', headers: { 'X-Device-Posture': 'managed', 'X-Geo-Trust': 'trusted', 'X-Mfa': 'passed', 'X-Access-Pattern': 'impossible-travel' } } },
+  // Client-side / Magecart — integridad de la página de pago
+  magecart: { group: 'clientside', label: 'Formjacking / Magecart',
+    modern: { method: 'POST', path: '/api/payment/collect', json: { pan: '4111111111111111', cvv: '123', exp: '12/29' } } },
+  script_tamper: { group: 'clientside', label: 'Script no autorizado en pago',
+    modern: { method: 'GET', path: '/api/payment/scripts' } },
 };
 
 // User-agents de navegador reales, para el bot que imita humano (evade filtros por UA).
@@ -100,6 +105,8 @@ const META = {
   advanced_bot:{ owasp: 'API6', pci: '—', sev: 'medium', risk: 'Automatización evasiva (imita humano)', mitre: 'T1071' },
   access_untrusted: { owasp: 'A01 Broken Access', pci: '7.2 / 8.3', sev: 'high', risk: 'Acceso privilegiado desde dispositivo/ubicación no confiable', mitre: 'T1078' },
   impossible_travel: { owasp: 'A07 Auth Failures', pci: '8.3', sev: 'high', risk: 'Sesión desde ubicaciones imposibles (cuenta comprometida)', mitre: 'T1078' },
+  magecart: { owasp: 'A08 Integrity Failures', pci: '6.4.3 / 11.6.1', sev: 'high', risk: 'Robo de tarjetas desde la página de pago (skimming)', mitre: 'T1056.003' },
+  script_tamper: { owasp: 'A08 Integrity Failures', pci: '11.6.1', sev: 'medium', risk: 'Script de tercero no autorizado en la página de pago', mitre: 'T1195.002' },
 };
 
 async function login(base, user) {
@@ -163,6 +170,7 @@ function resolve(names) {
     else if (n === 'api') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'api'));
     else if (n === 'ai') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'ai'));
     else if (n === 'access') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'access'));
+    else if (n === 'clientside') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'clientside'));
     else if (n === 'bots') out.push(...Object.keys(BOTS));
     else out.push(n);
   }

@@ -31,6 +31,9 @@ Dónde se enchufa: un balanceador o gateway del proveedor adelante de los dos or
 - **Acceso / ZTNA**: `access_untrusted` e `impossible_travel` contra `/api/admin/console`, que
   evalúa contexto de acceso (device posture, ubicación, MFA) vía headers. Para ZTNA / acceso
   condicional / SASE. El proxy de acceso del proveedor es el punto de control de este plano.
+- **Client-side / Magecart**: `magecart` (exfil de skimmer en `/api/payment/collect`) y
+  `script_tamper` (script no autorizado en `/api/payment/scripts`). Para defensa client-side e
+  integridad de la página de pago — PCI-DSS 4.0 req. 6.4.3 y 11.6.1.
 
 Para apuntar el atacante y la consola al dominio del proveedor, se cambian las variables
 `LEGACY` / `MODERN` (ver `DEPLOY.md`). Para el modo **comparar directo vs protegido** de la
