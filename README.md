@@ -1,130 +1,246 @@
-# BIVA Bank — F5 Distributed Cloud WAAP/WAF Demo v4
+# BIVA Bank — Demo F5 Distributed Cloud (WAAP · API Security · Bot Defense)
 
-> **v5 — Demo dual (monolito + moderno).** Ahora el banco viene en dos arquitecturas,
-> para mostrar que modernizar no elimina las vulnerabilidades, más la parte de Bot Defense:
->
-> - **BIVA Legacy** (`/legacy`) — monolito PHP server-side (home banking estilo 2011).
-> - **BIVA Modern** (raíz + `/api`) — API + SPA (la de Vercel, ahora también contenedor).
-> - **Atacante** (`/attacker`) — dispara las mismas clases de ataque contra las dos y arma
->   una tabla comparativa; incluye credential stuffing para Bot Defense.
-> - **Tráfico legítimo** (`/traffic`) — línea base de "buenos".
->
-> Puesta en marcha local: `docker compose up -d --build` →
-> Legacy en `http://localhost:8081`, Modern en `http://localhost:8080`.
-> Generar el ataque: `docker compose run --rm attacker`.
->
-> Guion de la demo: **`RUNBOOK.md`** · Despliegue gratis y F5 XC adelante: **`DEPLOY.md`**.
-> Marca: **`/brand`** (logo e isotipo).
+Entorno de demostración para presentar a clientes las capacidades de **F5 Distributed
+Cloud** sobre un banco ficticio, **BIVA Bank**. La demo viene en **dos arquitecturas de la
+misma entidad** para mostrar una idea concreta:
 
-Demo web 100% ejecutable en Vercel para presentar capacidades de F5 Distributed Cloud WAAP/WAF, API Security y visibilidad de eventos sobre un sitio bancario ficticio: **BIVA Bank**.
+> Modernizar la arquitectura **no elimina** las vulnerabilidades. Las mismas clases de
+> ataque siguen pasando, solo cambian de lugar — y F5 protege la app que el cliente no
+> puede reescribir, **sin tocar su código**.
 
-Dominio operativo esperado:
+- **BIVA Legacy** — monolito server-side (home banking estilo 2011). La app vieja.
+- **BIVA Modern** — misma entidad, arquitectura API + SPA. La app "nueva".
 
-```text
-https://demoshop.f5latam.app
-```
+Las dos van detrás de F5 XC. Un atacante externo dispara las mismas clases de ataque contra
+ambas y arma una tabla comparativa; un generador de tráfico legítimo da la línea base.
 
-La app no requiere instalación local. Todo corre como SPA + Vercel Serverless Functions.
+> La marca **BIVA** viene de **Bauti y Vito**. Banco nacido en Córdoba, que acompañó toda la
+> transformación digital: del CCTV y la sucursal física a los canales digitales de hoy.
+> (Dato de storytelling interno; no va en material de cliente.)
 
-## Cambios clave v4
+---
 
-- Rebranding completo visible a **BIVA Bank**.
-- El **WAF Attack Lab** ya no dispara todo contra un endpoint genérico.
-- Se agregaron APIs serverless activas bajo `/api/*` para que F5 XC vea tráfico real hacia endpoints funcionales.
-- Los escenarios de ataque están mapeados a endpoints bancarios reales de la demo.
-- Se mantiene el target bloqueado a `https://demoshop.f5latam.app`.
-- Los payloads son inertes: no ejecutan SQL, comandos, callbacks, lecturas de archivos ni transferencias reales.
-
-## Endpoints activos
-
-Estos endpoints existen como funciones Vercel reales:
+## Contenido del repositorio
 
 ```text
-/api/system/health
-/api/accounts/search
-/api/products/search
-/api/auth/login
-/api/payments/transfer
-/api/cart/checkout
-/api/users/profile
-/api/statements/download
-/api/files/download
-/api/reports/export
-/api/webhooks/register
-/api/admin/lookup
-/api/recon/probe
-/api/support/ticket
-/api/waf-lab
+index.html                 # BIVA Modern — SPA (dashboard, APIs, laboratorio de demo F5)
+vercel.json                # Deploy en Vercel: rewrites de SPA + headers para /api/*
+api/                       # Funciones serverless de la app moderna
+  _demo-handler.js         #   handler común (clasifica firmas, responde en modo demo)
+  system/health.js, accounts/search.js, auth/login.js, payments/transfer.js, …
+
+legacy/                    # BIVA Legacy — monolito PHP server-side
+  public/index.php         #   router + vistas (ingreso, cuentas, transferencias, resúmenes)
+  src/data.php             #   datos sintéticos del banco
+  src/scenarios.php        #   clasificación de firmas + respuestas de demostración
+  Dockerfile
+
+server/                    # Contenedor de la app moderna (reusa /api sin cambios)
+  server.js                #   sirve index.html y enruta /api/* al handler de Vercel
+  Dockerfile
+
+attacker/                  # Laboratorio de ataques (runner externo, comparativo)
+  run.js                   #   mismas clases de ataque contra Legacy y Modern + Bot Defense
+  Dockerfile
+
+traffic/                   # Tráfico legítimo continuo (línea base de "buenos")
+  browse.js
+  Dockerfile
+
+brand/                     # Marca BIVA Bank
+  biva-mark.svg            #   isotipo
+  biva-logo-light.svg      #   lockup para fondos claros
+  biva-logo-dark.svg       #   lockup para fondos oscuros
+
+docker-compose.yml         # Entorno local completo (legacy + modern + tráfico + atacante)
+render.yaml                # Deploy gratis en Render de las dos apps
+README.md · RUNBOOK.md · DEPLOY.md
 ```
 
-## Mapeo de escenarios WAAP
+---
 
-| Escenario | Endpoints activos usados |
-|---|---|
-| SQL Injection | `/api/accounts/search`, `/api/admin/lookup`, `/api/auth/login` |
-| XSS | `/api/accounts/search`, `/api/support/ticket`, `/api/users/profile` |
-| Path Traversal / LFI | `/api/statements/download`, `/api/reports/export` |
-| Command Injection | `/api/reports/export`, `/api/system/health` |
-| SSRF | `/api/webhooks/register` |
-| Recon / Sensitive Path | `/api/recon/probe` |
-| API Abuse / Schema Drift | `/api/payments/transfer`, `/api/users/profile`, `/api/admin/lookup` |
+## Puesta en marcha local (Docker)
 
-## Estructura
+Requiere Docker y Docker Compose.
+
+```bash
+docker compose up -d --build
+```
+
+| App | URL local | Qué es |
+|---|---|---|
+| BIVA Legacy | http://localhost:8081 | Monolito PHP (ingreso: `demo` / `demo`) |
+| BIVA Modern | http://localhost:8080 | API + SPA |
+
+Generar el evento de ataque (a mano, cuando lo necesites en la demo):
+
+```bash
+docker compose run --rm attacker            # WAF + API Protection + Bot Defense (todo)
+docker compose run --rm attacker waf        # solo firmas WAF
+docker compose run --rm attacker api        # solo API Protection
+docker compose run --rm attacker bots       # solo Bot Defense
+docker compose run --rm attacker sqli carding scraping   # escenarios sueltos
+```
+
+Apuntar a tus dominios detrás de F5 XC:
+
+```bash
+docker compose run --rm \
+  -e LEGACY=https://legacy.f5latam.app \
+  -e MODERN=https://banco.f5latam.app attacker
+```
+
+### Correr una app suelta sin Docker
+
+```bash
+# Legacy (requiere PHP 8.x)
+php -S 0.0.0.0:8081 -t legacy/public
+
+# Modern (requiere Node 18+)
+PORT=8080 node server/server.js
+```
+
+---
+
+## Las dos arquitecturas
+
+### BIVA Legacy (`legacy/`)
+
+Home banking estilo 2011: PHP, HTML renderizado en el servidor, sesión por cookie, un solo
+proceso. Pantallas: ingreso, posición consolidada, últimos movimientos, transferencias,
+resúmenes y datos personales. Representa la app que el banco tiene hace años y no reescribe.
+Las vulnerabilidades web clásicas (SQLi, XSS, Path Traversal, Command Injection) se ejercitan
+sobre sus formularios y parámetros.
+
+### BIVA Modern (`index.html` + `api/`)
+
+Misma entidad, arquitectura actual: SPA que consume una API JSON serverless. Además de las
+mismas clases web, aparece la superficie propia de API: SSRF, acceso a rutas sensibles (recon),
+abuso de API con campos sensibles, y endpoints activos que no están en el inventario declarado
+(shadow APIs). Se despliega en Vercel (`vercel.json` + `api/`) **o** como contenedor
+(`server/`) para hosts con Docker.
+
+---
+
+## Endpoints de la API (BIVA Modern)
 
 ```text
-index.html                         # SPA BIVA Bank + Traffic Generator + WAF Attack Lab
-vercel.json                        # SPA rewrites + headers para /api/*
-api/_demo-handler.js               # Handler común para todas las APIs activas
-api/system/health.js
-api/accounts/search.js
-api/products/search.js
-api/auth/login.js
-api/payments/transfer.js
-api/cart/checkout.js
-api/users/profile.js
-api/statements/download.js
-api/files/download.js
-api/reports/export.js
-api/webhooks/register.js
-api/admin/lookup.js
-api/recon/probe.js
-api/support/ticket.js
-api/waf-lab.js                     # Endpoint legacy compatible
+GET  /api/system/health          POST /api/payments/transfer
+GET  /api/accounts/search        POST /api/users/profile
+GET  /api/products/search        GET/POST /api/statements/download
+POST /api/auth/login             GET/POST /api/files/download
+GET  /api/admin/lookup           GET/POST /api/reports/export
+GET  /api/recon/probe            GET/POST /api/webhooks/register
+GET/POST /api/support/ticket     GET/POST /api/cart/checkout
 ```
 
-## Validación después del deploy
+### Mapeo de escenarios
 
-1. Publicar el proyecto en Vercel.
-2. Asociar el dominio `demoshop.f5latam.app` al deployment.
-3. Abrir:
+| Escenario | Dónde aplica | Endpoints / vectores | Capacidad F5 XC |
+|---|---|---|---|
+| SQL Injection | Legacy + Modern | `/movimientos`, `/api/accounts/search`, `/api/admin/lookup` | WAF / Signatures |
+| Cross-Site Scripting | Legacy + Modern | `/transferencias` (nota), `/api/support/ticket`, `/api/users/profile` | WAF / Signatures |
+| Path Traversal / LFI | Legacy + Modern | `/resumenes`, `/api/statements/download` | WAF / Signatures |
+| Command Injection | Legacy + Modern | `/movimientos`, `/api/reports/export` | WAF / Signatures |
+| SSRF / Metadata | Modern | `/api/webhooks/register` | API Protection |
+| Recon / Sensitive Path | Modern | `/api/recon/probe` | API Discovery |
+| API Abuse / campos sensibles | Modern | `/api/payments/transfer`, `/api/users/profile` | API Protection / schema |
+| Credential stuffing | Legacy + Modern | `/login`, `/api/auth/login` | Bot Defense |
+| Enumeración de cuentas | Modern | `/api/accounts/search?customerId=…` | Bot Defense |
+| Card testing (carding) | Modern | `/api/payments/transfer` (tarjetas de test) | Bot Defense |
+| Scraping de datos | Modern | `/api/statements/download` | Bot Defense |
+| Escaneo de rutas sensibles | Modern | `/api/recon/probe` (barrido de rutas) | Bot Defense / scanner |
+
+---
+
+## El atacante (`attacker/`)
+
+Runner externo que dispara las mismas clases de ataque contra las dos apps y arma una tabla
+comparativa. Las cuatro firmas web pegan igual en las dos arquitecturas; la moderna suma las
+de API. El escenario `bot` lanza credential stuffing contra el login de ambas (sin firma de
+ataque: lo detecta Bot Defense, no el WAF).
 
 ```text
-https://demoshop.f5latam.app
+| Ataque                       | BIVA Legacy (monolito)         | BIVA Modern (API/SPA)          |
+|------------------------------|--------------------------------|--------------------------------|
+| SQL Injection                | pasó al backend (firma=sqli)   | pasó al backend (firma=sqli)   |
+| Cross-Site Scripting         | pasó al backend (firma=xss)    | pasó al backend (firma=xss)    |
+| Path Traversal / LFI         | pasó al backend (traversal)    | pasó al backend (traversal)    |
+| Command Injection            | pasó al backend (cmdi)         | pasó al backend (cmdi)         |
+| SSRF / Metadata              | n/a                            | pasó al backend (ssrf)         |
+| Recon / Sensitive Path       | n/a                            | pasó al backend (recon)        |
+| API Abuse / campos sensibles | n/a                            | pasó al backend (api_abuse)    |
+| Credential stuffing          | intentos pasaron               | intentos pasaron               |
 ```
 
-4. Entrar a **WAF Attack Lab**.
-5. Presionar **Test Active APIs**.
-6. Validar que aparezcan requests exitosos hacia:
+Sin F5 XC delante, cada fila figura como "pasó al backend". Con F5 XC en bloqueo, la misma
+corrida muestra "BLOQUEADO por WAF". El atacante tiene rate-limit fijo, sin evasión ni rotación
+de IP, y los targets son configurables por variable de entorno.
+
+Variables: `LEGACY`, `MODERN` (URLs de destino), `DELAY_MS` (piso 250), `BOT_ATTEMPTS` (requests por escenario de bot, máx 30).
+
+### Grupos de escenarios
+
+- `waf` → `sqli`, `xss`, `traversal`, `cmdi`
+- `api` → `ssrf`, `recon`, `api_abuse`
+- `bots` → `credential_stuffing`, `enumeration`, `carding`, `scraping`, `scanner`
+
+### Visibilidad en F5 XC
+
+Esto resuelve el problema de que el tráfico de API no se viera en Distributed Cloud. En la
+versión en el navegador, las llamadas salían con `no-cors` (respuesta opaca) o se simulaban
+localmente, así que F5 XC no las veía con su status real. Acá el atacante y el generador de
+tráfico corren **server-to-server** (Node `fetch`, sin navegador): apuntando `MODERN`/`LEGACY`
+al dominio de F5 XC, **cada request pasa por F5** y se ve completo en Requests, Security Events,
+Bot Defense y API Discovery. El generador de tráfico recorre toda la superficie de API para que
+Discovery arme el inventario completo.
+
+---
+
+## Despliegue
+
+Ver **`DEPLOY.md`** para el detalle. Resumen:
+
+- **Vercel** — publica solo la app moderna (como hasta ahora). No incluye el monolito.
+- **Render** (recomendada para la demo dual) — publica **las dos apps** gratis con URL pública,
+  usando el `render.yaml` incluido (New → Blueprint). El plan free duerme tras 15 min de
+  inactividad (~1 min para despertar).
+- **F5 XC adelante** — el dominio de la demo apunta a F5 XC, que usa las URLs de Render/Vercel
+  como origin. Un HTTP Load Balancer por app, con WAF + API Protection + Bot Defense asignados.
 
 ```text
-/api/system/health
-/api/accounts/search
-/api/auth/login
-/api/payments/transfer
+   cliente / equipo ──► dominio demo (DNS) ──► F5 Distributed Cloud ──► origins (Render/Vercel)
+                                                WAAP · API Protection · Bot Defense
 ```
 
-7. Ejecutar un escenario individual, por ejemplo **SQL Injection**.
-8. Revisar eventos en F5 Distributed Cloud para las rutas `/api/accounts/search`, `/api/admin/lookup` y `/api/auth/login`.
+Dominio: ya se usa `f5latam.app`; alcanza con subdominios (ej. `legacy.f5latam.app`,
+`banco.f5latam.app`) apuntados por F5 XC. No hace falta comprar nada.
 
-## Nota sobre CORS y preflight
+---
 
-Cuando la app corre desde el dominio final `https://demoshop.f5latam.app`, los requests se hacen como same-origin y el navegador puede leer el status real. Si se prueba desde un preview de Vercel u otro dominio, la app usa `no-cors` para evitar que un preflight OPTIONS impida que el payload real salga hacia F5 XC. En ese modo, el navegador no puede leer el status real; la evidencia debe validarse desde **Security Events / WAAP Events** en F5 Distributed Cloud.
+## Guion de la demo
+
+El paso a paso para presentar a un cliente (20–25 min, por actos, mapeado a F5 XC) está en
+**`RUNBOOK.md`**: la app que no se puede tocar → el mismo ataque en las dos → lo que agregó la
+modernización → bots → mitigación sin tocar el código.
+
+---
+
+## Marca
+
+Logo e isotipo en `brand/`. El isotipo es una "B" geométrica de trazo; el contrapunto superior
+evoca un lente — guiño sutil al recorrido del banco, del CCTV a lo digital. Paleta: navy
+`#0a3f70`–`#0d5a99` con acento `#4f8ef7`.
+
+---
 
 ## Seguridad de la demo
 
-- No hay ejecución de comandos.
-- No hay SQL real.
-- No hay callback SSRF real.
-- No hay lectura de archivos.
-- No hay autenticación ni transferencias reales.
-- Todo payload es recibido como dato inerte por la función serverless.
+Todos los payloads son **datos inertes**. Los backends **no** ejecutan SQL, **no** ejecutan
+comandos, **no** abren callbacks SSRF, **no** leen archivos y **no** autentican usuarios ni
+mueven dinero real. Todos los datos (cuentas, saldos, tarjetas, clientes) son **sintéticos** —
+las tarjetas son números de test que no funcionan. El único objetivo es generar tráfico HTTP
+con firmas detectables para que F5 Distributed Cloud las registre o bloquee, sin afectar ningún
+sistema productivo.
+
+**BIVA Bank no es un banco real.** Es un entorno de demostración.

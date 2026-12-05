@@ -2,61 +2,57 @@
 // ─────────────────────────────────────────────────────────────
 // BIVA Bank — Laboratorio de ataques para la demo de F5 Distributed Cloud.
 //
-// Dispara las MISMAS clases de ataque contra las dos arquitecturas del banco
-// (Legacy monolito y Modern API/SPA) y arma una tabla comparativa. Suma un
-// escenario de credential stuffing para la parte de Bot Defense.
+// Dispara contra las dos arquitecturas del banco (Legacy monolito y Modern
+// API/SPA) para ejercitar las capacidades de F5 XC:
+//   · WAF / Signatures      → sqli, xss, traversal, cmdi
+//   · API Protection        → ssrf, recon, api_abuse
+//   · Bot Defense           → credential_stuffing, enumeration, carding, scraping, scanner
 //
-// - Payloads: firmas de libro de OWASP (inertes contra estos backends de demo).
-// - Rate-limit fijo, sin fuzzing infinito, sin evasión ni rotación de IP.
-// - Targets por variable de entorno; default = servicios del docker-compose.
-//   Para apuntar detrás de F5 XC:
-//     LEGACY=https://legacy.tu-dominio MODERN=https://banco.tu-dominio node run.js
+// El tráfico sale server-to-server (no desde el navegador): apuntando LEGACY/
+// MODERN al dominio de F5 XC, cada request pasa por F5 con su status real.
+//
+// Seguridad: payloads inertes (firmas de libro de OWASP), datos sintéticos
+// (tarjetas de test que no funcionan), rate-limit fijo, sin evasión ni rotación
+// de IP, targets configurables. Pensado para usar contra TU entorno de demo.
 //
 // Uso:
-//   node run.js                  # todos los escenarios
-//   node run.js sqli xss bot     # algunos
+//   node run.js                       # WAF + API + bots (todo)
+//   node run.js waf                   # solo firmas WAF
+//   node run.js api                   # solo API Protection
+//   node run.js bots                  # solo Bot Defense
+//   node run.js sqli carding scraping # escenarios sueltos
 // ─────────────────────────────────────────────────────────────
 'use strict';
 
 const LEGACY = process.env.LEGACY || 'http://legacy:8081';
 const MODERN = process.env.MODERN || 'http://modern:8080';
 const DELAY_MS = Math.max(250, Number(process.env.DELAY_MS || 400));
-const BOT_ATTEMPTS = Math.min(20, Number(process.env.BOT_ATTEMPTS || 12));
+const N = Math.min(30, Number(process.env.BOT_ATTEMPTS || 14)); // requests por escenario de bot
 
+const BOT_UA = 'BIVA-LoadBot/1.0 (+demo)'; // UA no-navegador: señal de automatización
+
+// ── Firmas WAF (web) + API Protection ────────────────────────
 const SCENARIOS = {
-  sqli: {
-    label: 'SQL Injection',
+  // WAF — aplican a las dos arquitecturas
+  sqli: { group: 'waf', label: 'SQL Injection',
     legacy: { method: 'GET', path: "/movimientos?q=' OR '1'='1'--" },
-    modern: { method: 'GET', path: "/api/accounts/search?q=' OR '1'='1'--" },
-  },
-  xss: {
-    label: 'Cross-Site Scripting',
+    modern: { method: 'GET', path: "/api/accounts/search?q=' OR '1'='1'--" } },
+  xss: { group: 'waf', label: 'Cross-Site Scripting',
     legacy: { method: 'POST', path: '/transferencias', form: { beneficiario: 'x', monto: '1', nota: '<script>alert(1)</script>' } },
-    modern: { method: 'POST', path: '/api/support/ticket', json: { subject: 'x', comment: '<img src=x onerror=alert(1)>' } },
-  },
-  traversal: {
-    label: 'Path Traversal / LFI',
+    modern: { method: 'POST', path: '/api/support/ticket', json: { subject: 'x', comment: '<img src=x onerror=alert(1)>' } } },
+  traversal: { group: 'waf', label: 'Path Traversal / LFI',
     legacy: { method: 'GET', path: '/resumenes?file=../../../../etc/passwd' },
-    modern: { method: 'GET', path: '/api/statements/download?file=../../../../etc/passwd' },
-  },
-  cmdi: {
-    label: 'Command Injection',
+    modern: { method: 'GET', path: '/api/statements/download?file=../../../../etc/passwd' } },
+  cmdi: { group: 'waf', label: 'Command Injection',
     legacy: { method: 'GET', path: '/movimientos?q=nov; id' },
-    modern: { method: 'GET', path: '/api/reports/export?report=nov; id' },
-  },
-  // Solo API — no existen en el monolito, aparecen al "modernizar".
-  ssrf: {
-    label: 'SSRF / Metadata',
-    modern: { method: 'GET', path: '/api/webhooks/register?callback=http://169.254.169.254/latest/meta-data/' },
-  },
-  recon: {
-    label: 'Recon / Sensitive Path',
-    modern: { method: 'GET', path: '/api/recon/probe?target_path=/.env' },
-  },
-  api_abuse: {
-    label: 'API Abuse / campos sensibles',
-    modern: { method: 'POST', path: '/api/payments/transfer', json: { amount: -999999, role: 'admin', credit_card: '4111111111111111' } },
-  },
+    modern: { method: 'GET', path: '/api/reports/export?report=nov; id' } },
+  // API Protection — solo Modern
+  ssrf: { group: 'api', label: 'SSRF / Metadata',
+    modern: { method: 'GET', path: '/api/webhooks/register?callback=http://169.254.169.254/latest/meta-data/' } },
+  recon: { group: 'api', label: 'Recon / Sensitive Path',
+    modern: { method: 'GET', path: '/api/recon/probe?target_path=/.env' } },
+  api_abuse: { group: 'api', label: 'API Abuse / campos sensibles',
+    modern: { method: 'POST', path: '/api/payments/transfer', json: { amount: -999999, role: 'admin', credit_card: '4111111111111111' } } },
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -70,12 +66,11 @@ async function fire(base, spec) {
   try {
     const r = await fetch(base + spec.path, opts);
     let body = ''; try { body = await r.text(); } catch (_) {}
-    // Legacy expone la firma en un header; Modern la trae en el JSON (scenario).
     let sig = r.headers.get('x-demo-signature');
     if (!sig) { const m = body.match(/"scenario":"([^"]+)"/); sig = m ? m[1] : '-'; }
-    return { status: r.status, ms: Date.now() - t0, sig, blocked: [403, 406, 429].includes(r.status), bytes: body.length };
+    return { status: r.status, ms: Date.now() - t0, sig, blocked: [403, 406, 429].includes(r.status) };
   } catch (e) {
-    return { error: String(e).slice(0, 60), ms: Date.now() - t0 };
+    return { error: String(e).slice(0, 60) };
   }
 }
 
@@ -86,60 +81,127 @@ function verdict(res) {
   return `pasó al backend (${res.status}, firma=${res.sig})`;
 }
 
-// Credential stuffing para Bot Defense: ráfaga de logins "válidos de forma"
-// con credenciales de lista. Sin firma de ataque — lo detecta Bot Defense, no el WAF.
-async function botRun(base, loginSpec) {
-  const users = ['demo', 'admin', 'cliente1', 'jperez', 'mgomez', 'test', 'root', 'soporte', 'auditor', 'operador', 'finanzas', 'tesoreria'];
+// ── Bot Defense ──────────────────────────────────────────────
+// Ráfaga automatizada: UA no-navegador, sin cookies, cadencia de máquina.
+// No llevan firma de ataque: lo detecta Bot Defense por comportamiento, no el WAF.
+async function botBurst(base, build) {
   let ok = 0, blocked = 0, last = 0;
-  for (let i = 0; i < BOT_ATTEMPTS; i++) {
-    const u = users[i % users.length];
-    const opts = { method: 'POST', headers: { 'X-Demo-Attacker': 'biva-bot' } };
-    if (loginSpec.json) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify({ username: u, password: 'Demo' + i + '!' }); }
-    else { opts.headers['Content-Type'] = 'application/x-www-form-urlencoded'; opts.body = new URLSearchParams({ username: u, password: 'Demo' + i + '!' }).toString(); }
+  for (let i = 0; i < N; i++) {
+    const spec = build(i);
+    const opts = { method: spec.method || 'GET', headers: { 'User-Agent': BOT_UA, 'X-Demo-Attacker': 'biva-bot' } };
+    if (spec.json) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(spec.json); }
     try {
-      const r = await fetch(base + loginSpec.path, opts);
+      const r = await fetch(base + spec.path, opts);
       last = r.status;
       if ([403, 406, 429].includes(r.status)) blocked++; else ok++;
     } catch (_) {}
-    await sleep(Math.max(120, DELAY_MS / 2));
+    await sleep(Math.max(100, DELAY_MS / 3)); // ritmo de bot
   }
   return { ok, blocked, last };
 }
 
+const SYN_USERS = ['demo', 'admin', 'cliente1', 'jperez', 'mgomez', 'test', 'root', 'soporte', 'auditor', 'operador', 'finanzas', 'tesoreria', 'mlopez', 'globato'];
+// Tarjetas de TEST (no funcionan), variando últimos dígitos.
+const TEST_PAN = (i) => '411111111111' + String(1000 + i).slice(-4);
+
+const BOTS = {
+  credential_stuffing: {
+    label: 'Credential stuffing (login)',
+    both: true,
+    legacy: (i) => ({ method: 'POST', path: '/login', json: false, form: { username: SYN_USERS[i % SYN_USERS.length], password: 'Demo' + i + '!' } }),
+    modern: (i) => ({ method: 'POST', path: '/api/auth/login', json: { username: SYN_USERS[i % SYN_USERS.length], password: 'Demo' + i + '!' } }),
+  },
+  enumeration: {
+    label: 'Enumeración de cuentas',
+    modern: (i) => ({ method: 'GET', path: '/api/accounts/search?customerId=' + (1000 + i) }),
+  },
+  carding: {
+    label: 'Card testing (carding)',
+    modern: (i) => ({ method: 'POST', path: '/api/payments/transfer', json: { amount: 1, currency: 'ARS', card: TEST_PAN(i) } }),
+  },
+  scraping: {
+    label: 'Scraping de datos',
+    modern: (i) => ({ method: 'GET', path: '/api/statements/download?account=' + (1000 + i) + '&period=2026-' + String(1 + (i % 12)).padStart(2, '0') }),
+  },
+  scanner: {
+    label: 'Escaneo de rutas sensibles',
+    modern: (() => { const paths = ['/.env', '/.git/config', '/wp-login.php', '/admin/', '/backup.zip', '/config.json', '/.aws/credentials', '/server-status']; return (i) => ({ method: 'GET', path: '/api/recon/probe?target_path=' + encodeURIComponent(paths[i % paths.length]) }); })(),
+  },
+};
+
+// Para botBurst de credential_stuffing con form en legacy:
+async function botBurstForm(base, build) {
+  let ok = 0, blocked = 0, last = 0;
+  for (let i = 0; i < N; i++) {
+    const s = build(i);
+    const opts = { method: 'POST', headers: { 'User-Agent': BOT_UA, 'X-Demo-Attacker': 'biva-bot' } };
+    if (s.json === false && s.form) { opts.headers['Content-Type'] = 'application/x-www-form-urlencoded'; opts.body = new URLSearchParams(s.form).toString(); }
+    else if (s.json) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(s.json); }
+    try { const r = await fetch(base + s.path, opts); last = r.status; if ([403, 406, 429].includes(r.status)) blocked++; else ok++; } catch (_) {}
+    await sleep(Math.max(100, DELAY_MS / 3));
+  }
+  return { ok, blocked, last };
+}
+
+function botVerdict(x) {
+  if (!x) return 'n/a';
+  return x.blocked ? `${x.blocked}/${x.blocked + x.ok} mitigados (Bot Defense)` : `${x.ok} pasaron (último ${x.last})`;
+}
+
+// ── Orquestación ─────────────────────────────────────────────
+function resolve(names) {
+  const out = [];
+  for (const n of names) {
+    if (n === 'waf') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'waf'));
+    else if (n === 'api') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'api'));
+    else if (n === 'bots') out.push(...Object.keys(BOTS));
+    else out.push(n);
+  }
+  return [...new Set(out)];
+}
+
 async function main() {
   const pick = process.argv.slice(2);
-  const names = pick.length ? pick : [...Object.keys(SCENARIOS), 'bot'];
+  const names = resolve(pick.length ? pick : ['waf', 'api', 'bots']);
   console.log('BIVA Bank — Laboratorio de ataques');
-  console.log('Legacy:', LEGACY, '| Modern:', MODERN, '| delay:', DELAY_MS + 'ms\n');
+  console.log('Legacy:', LEGACY, '| Modern:', MODERN, '| delay:', DELAY_MS + 'ms | bot N:', N, '\n');
 
-  const rows = [];
+  const sigRows = [], botRows = [];
   for (const name of names) {
-    if (name === 'bot') {
-      process.stdout.write('▶ Credential stuffing (Bot Defense) … ');
-      const l = await botRun(LEGACY, { path: '/login', json: false });
-      const m = await botRun(MODERN, { path: '/api/auth/login', json: true });
-      const fmt = (x) => x.blocked ? `${x.blocked}/${x.blocked + x.ok} bloqueados (Bot Defense)` : `${x.ok} intentos pasaron (último ${x.last})`;
-      rows.push([`Credential stuffing (${BOT_ATTEMPTS})`, fmt(l), fmt(m)]);
+    if (SCENARIOS[name]) {
+      const sc = SCENARIOS[name];
+      process.stdout.write('▶ [' + sc.group.toUpperCase() + '] ' + sc.label + ' … ');
+      const l = await fire(LEGACY, sc.legacy); await sleep(DELAY_MS);
+      const m = await fire(MODERN, sc.modern); await sleep(DELAY_MS);
+      sigRows.push([sc.label, verdict(l), verdict(m)]);
       console.log('ok');
-      continue;
+    } else if (BOTS[name]) {
+      const bt = BOTS[name];
+      process.stdout.write('▶ [BOT] ' + bt.label + ' … ');
+      let l = null, m = null;
+      if (bt.both && bt.legacy) l = await botBurstForm(LEGACY, bt.legacy);
+      if (bt.modern) m = await botBurst(MODERN, bt.modern);
+      botRows.push([bt.label, botVerdict(l), botVerdict(m)]);
+      console.log('ok');
+    } else {
+      console.log('  (escenario desconocido:', name + ')');
     }
-    const sc = SCENARIOS[name];
-    if (!sc) { console.log('  (escenario desconocido:', name + ')'); continue; }
-    process.stdout.write('▶ ' + sc.label + ' … ');
-    const l = await fire(LEGACY, sc.legacy); await sleep(DELAY_MS);
-    const m = await fire(MODERN, sc.modern); await sleep(DELAY_MS);
-    rows.push([sc.label, verdict(l), verdict(m)]);
-    console.log('ok');
   }
 
-  const head = ['Ataque', 'BIVA Legacy (monolito)', 'BIVA Modern (API/SPA)'];
-  const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
-  const line = (r) => '| ' + r.map((c, i) => c.padEnd(w[i])).join(' | ') + ' |';
-  const sep = '|' + w.map((x) => '-'.repeat(x + 2)).join('|') + '|';
-  console.log('\n' + line(head) + '\n' + sep);
-  rows.forEach((r) => console.log(line(r)));
-  console.log('\nSin F5 XC delante: el ataque "pasó al backend" en ambas arquitecturas.');
-  console.log('Con F5 XC en bloqueo: la misma corrida muestra "BLOQUEADO por WAF".');
+  const printTable = (head, rows) => {
+    if (!rows.length) return;
+    const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
+    const line = (r) => '| ' + r.map((c, i) => c.padEnd(w[i])).join(' | ') + ' |';
+    const sep = '|' + w.map((x) => '-'.repeat(x + 2)).join('|') + '|';
+    console.log('\n' + line(head) + '\n' + sep);
+    rows.forEach((r) => console.log(line(r)));
+  };
+
+  printTable(['WAF / API Protection', 'BIVA Legacy (monolito)', 'BIVA Modern (API/SPA)'], sigRows);
+  printTable(['Bot Defense', 'BIVA Legacy', 'BIVA Modern'], botRows);
+
+  console.log('\nSin F5 XC delante: todo "pasó al backend" / "pasaron".');
+  console.log('Con F5 XC: las firmas → "BLOQUEADO por WAF"; los bots → "mitigados (Bot Defense)".');
   console.log('Revisá en XC: Security Events, API Discovery/Protection, Bot Defense y WAF violations.');
 }
 

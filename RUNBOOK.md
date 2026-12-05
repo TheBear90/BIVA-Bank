@@ -44,13 +44,16 @@ Las dos van detrás de F5 Distributed Cloud (un Load Balancer por cada una).
   el abuso de `/api/payments/transfer` con campos sensibles (`role`, `credit_card`).
 - Mensaje: la superficie de API es nueva y trae riesgos que el monolito no tenía.
 
-## Acto 4 — Bots contra el login (4 min)
+## Acto 4 — Bots (4 min)
 
-- Correr: `docker compose run --rm attacker bot`
-  (ráfaga de credential stuffing contra el login de las dos apps).
+- Correr: `docker compose run --rm attacker bots`
+  (batería de bots: credential stuffing, enumeración de cuentas, card testing, scraping y
+  escaneo de rutas sensibles).
 - Con Bot Defense **apagado**: los intentos pasan.
-- Activar **Bot Defense** sobre el login y repetir: los intentos quedan mitigados.
-- Mensaje: el mismo login, atacado por bots, antes y después de Bot Defense.
+- Activar **Bot Defense** y repetir: quedan mitigados.
+- En F5 XC → Bot Defense: mostrar la clasificación de tráfico automatizado vs. humano.
+- Mensaje: el mismo banco, atacado por bots con distintos objetivos (robo de credenciales,
+  prueba de tarjetas, scraping), antes y después de Bot Defense.
 
 ## Acto 5 — Mitigación sin tocar el código (5 min)
 
