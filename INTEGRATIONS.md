@@ -73,11 +73,16 @@ Esquema del evento:
 - Ideas de detección: `scenario != benign`, ráfagas de `event:web_request` con `ua` no-navegador
   (bots), `apiRisk:bola` o `broken_auth` (abuso de API), picos por `src`.
 
-## 4. Postura / IaC / contenedores (opcional)
+## 4. Postura / IaC / contenedores (CNAPP)
 
 Si la plataforma escanea repos, contenedores o IaC, apunta a los `Dockerfile`, `render.yaml`
-y la config del repo. (Hoy están armados de forma estándar; si querés hallazgos de demo para
-postura, se puede agregar config insegura clara en una rama aparte.)
+y la config del repo. La consola incluye una pestaña **Postura (CNAPP)** con hallazgos
+orientativos sobre este repo (contenedores como root, imágenes sin digest fijado, exposición
+sin WAAP, límites/health checks, dependencias, secretos), con severidad y control (CIS / PCI).
+En la demo real los reporta el escáner de postura del proveedor.
+
+Disponibilidad: el escenario `l7_flood` (grupo `ddos`) genera una ráfaga acotada para validar
+rate limiting / protección DDoS en el plano perimetral.
 
 ## Resumen: qué cambiar al sumar una tecnología
 

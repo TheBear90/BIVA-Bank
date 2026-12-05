@@ -80,6 +80,9 @@ const BOTS = {
   // por UA; lo agarra la detección por comportamiento/ML, no las firmas.
   advanced_bot: { label: 'Bot avanzado (imita humano)',
     modern: (i) => ({ method: 'GET', path: ['/api/accounts/search?product=savings', '/api/transactions', '/api/products/search?q=plazo-fijo'][i % 3], ua: REAL_UAS[i % REAL_UAS.length], human: true }) },
+  // DDoS L7: ráfaga rápida al mismo endpoint (acotada por el tope de requests).
+  l7_flood: { label: 'DDoS L7 (flood)',
+    modern: (i) => ({ method: 'GET', path: '/api/system/health' }) },
 };
 
 // Riesgo de negocio y cumplimiento por escenario (para la vista ejecutiva y el SOC).
@@ -107,6 +110,7 @@ const META = {
   impossible_travel: { owasp: 'A07 Auth Failures', pci: '8.3', sev: 'high', risk: 'Sesión desde ubicaciones imposibles (cuenta comprometida)', mitre: 'T1078' },
   magecart: { owasp: 'A08 Integrity Failures', pci: '6.4.3 / 11.6.1', sev: 'high', risk: 'Robo de tarjetas desde la página de pago (skimming)', mitre: 'T1056.003' },
   script_tamper: { owasp: 'A08 Integrity Failures', pci: '11.6.1', sev: 'medium', risk: 'Script de tercero no autorizado en la página de pago', mitre: 'T1195.002' },
+  l7_flood: { owasp: '—', pci: '—', sev: 'medium', risk: 'Saturación del servicio / indisponibilidad (DoS L7)', mitre: 'T1499' },
 };
 
 async function login(base, user) {
@@ -171,7 +175,8 @@ function resolve(names) {
     else if (n === 'ai') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'ai'));
     else if (n === 'access') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'access'));
     else if (n === 'clientside') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'clientside'));
-    else if (n === 'bots') out.push(...Object.keys(BOTS));
+    else if (n === 'ddos') out.push('l7_flood');
+    else if (n === 'bots') out.push(...Object.keys(BOTS).filter((k) => k !== 'l7_flood'));
     else out.push(n);
   }
   return [...new Set(out)];

@@ -23,6 +23,17 @@ const LEGACY_DIRECT = norm(process.env.LEGACY_DIRECT, process.env.LEGACY || 'htt
 const MODERN_DIRECT = norm(process.env.MODERN_DIRECT, process.env.MODERN || 'http://modern:8080');
 const MAX_BOT = 30; // tope duro de requests por escenario de bot (modo seguro)
 
+// Hallazgos de postura (CNAPP) — orientativos sobre este repo (contenedores / IaC /
+// config / código). No es un escaneo real; representa lo que reportaría un CNAPP.
+const POSTURE = [
+  { id: 'CWP-001', category: 'CWP · Contenedor', severity: 'high', resource: 'legacy/Dockerfile, server/Dockerfile', control: 'CIS Docker 4.1 / PCI 2.2', finding: 'Los contenedores corren como root (sin instrucción USER)', remediation: 'Agregar un usuario sin privilegios y USER en el Dockerfile' },
+  { id: 'IAC-002', category: 'IaC', severity: 'medium', resource: 'render.yaml', control: 'CIS / Supply chain', finding: 'Imágenes base sin digest fijado (node:22-alpine, php:8.3-cli)', remediation: 'Fijar el digest (image@sha256:...) para builds reproducibles' },
+  { id: 'CSPM-003', category: 'CSPM · Exposición', severity: 'high', resource: 'biva-legacy, biva-modern (web services)', control: 'PCI 1.3 / Exposición', finding: 'Servicios expuestos a Internet sin una capa de seguridad adelante por defecto', remediation: 'Publicar detrás de WAAP/WAF y restringir el origin al proveedor' },
+  { id: 'CWP-004', category: 'CWP · Contenedor', severity: 'medium', resource: 'contenedores', control: 'CIS Docker 5.x', finding: 'Sin límites de recursos ni health checks de liveness/readiness definidos', remediation: 'Definir límites de CPU/memoria y health checks' },
+  { id: 'CODE-005', category: 'Code / Dependencias', severity: 'low', resource: 'repo', control: 'Supply chain', finding: 'Sin lockfile ni escaneo de dependencias en CI', remediation: 'Agregar lockfile y escaneo de dependencias (SCA) al pipeline' },
+  { id: 'SEC-006', category: 'Secrets', severity: 'info', resource: 'repo', control: 'PCI 3 / 8', finding: 'Sin secretos hardcodeados detectados (datos de demo sintéticos)', remediation: 'Mantener el escaneo de secretos activo en el pipeline' },
+];
+
 function summarize(rows) {
   let passed = 0, blocked = 0, na = 0; const lat = [];
   for (const r of rows) {
@@ -59,6 +70,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (u.pathname === '/api/health') {
     return send(res, 200, { ok: true, service: 'biva-console' });
+  }
+  if (u.pathname === '/api/posture') {
+    const by = (s) => POSTURE.filter((f) => f.severity === s).length;
+    return send(res, 200, { ok: true, findings: POSTURE, summary: { total: POSTURE.length, high: by('high'), medium: by('medium'), low: by('low') } });
   }
   if (u.pathname === '/api/run' && req.method === 'POST') {
     const body = await readBody(req);

@@ -124,6 +124,7 @@
       <button data-run="access">Acceso / ZTNA</button>
       <button data-run="clientside">Client-side</button>
       <button data-run="bots">Bot Mitigation</button>
+      <button data-run="ddos">DDoS</button>
       <span style="flex:1"></span>
       <span style="font-size:12px;color:var(--tx2)">Intensidad:</span>
       <select id="intensity" style="width:auto"><option value="5">Suave</option><option value="12" selected>Normal</option><option value="25">Fuerte</option></select>
@@ -137,6 +138,7 @@
     <div class="tab active" data-view="attacks">Ataques</div>
     <div class="tab" data-view="risk">Riesgo y cumplimiento</div>
     <div class="tab" data-view="soc">SOC · detección y respuesta</div>
+    <div class="tab" data-view="posture">Postura (CNAPP)</div>
   </div>
 
   <div id="view-attacks">
@@ -164,6 +166,7 @@
 
   <div id="view-risk" style="display:none"></div>
   <div id="view-soc" style="display:none"></div>
+  <div id="view-posture" style="display:none"></div>
 </main>
 
 <script>
@@ -173,7 +176,7 @@ const INDIVIDUAL = [
   ['prompt_injection','Prompt injection'],['malware','Malware (EICAR)'],['data_exposure','PII / DLP'],
   ['access_untrusted','Acceso no confiable'],['impossible_travel','Viaje imposible'],
   ['magecart','Formjacking / Magecart'],['script_tamper','Script no autorizado'],
-  ['credential_stuffing','Cred. stuffing'],['enumeration','Enumeración'],['carding','Carding'],['scraping','Scraping'],['scanner','Scanner'],['advanced_bot','Bot avanzado'],
+  ['credential_stuffing','Cred. stuffing'],['enumeration','Enumeración'],['carding','Carding'],['scraping','Scraping'],['scanner','Scanner'],['advanced_bot','Bot avanzado'],['l7_flood','DDoS L7'],
 ];
 const $ = (id) => document.getElementById(id);
 const rowsEl = $('rows'), statusEl = $('status'), theadEl = $('thead');
@@ -274,7 +277,35 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   $('view-attacks').style.display = v==='attacks'?'block':'none';
   $('view-risk').style.display = v==='risk'?'block':'none';
   $('view-soc').style.display = v==='soc'?'block':'none';
+  $('view-posture').style.display = v==='posture'?'block':'none';
+  if (v==='posture') renderPosture();
 });
+
+// ── Vista Postura (CNAPP) ──
+let postureLoaded = false;
+async function renderPosture(force){
+  const el = $('view-posture');
+  if (postureLoaded && !force) return;
+  el.innerHTML = '<div class="status"><span class="spin"></span> Escaneando repo, contenedores e IaC…</div>';
+  try {
+    const j = await (await fetch('/api/posture')).json();
+    const s = j.summary||{};
+    const sevCls = {high:'high',medium:'medium',low:'low',info:'low'};
+    const rows = j.findings.map(f=>`<tr>
+      <td><span class="sev ${sevCls[f.severity]||'low'}">${f.severity}</span></td>
+      <td>${f.category}</td><td style="color:var(--tx2)">${f.finding}<div style="color:var(--tx3);font-size:11px;margin-top:3px">Recurso: ${f.resource} · Remediación: ${f.remediation}</div></td>
+      <td><span class="ctag">${f.control}</span></td></tr>`).join('');
+    el.innerHTML = `
+      <div class="metrics"><div class="metric"><div class="l">Hallazgos</div><div class="v">${s.total}</div></div>
+        <div class="metric"><div class="l">Altos</div><div class="v" style="color:var(--bad)">${s.high}</div></div>
+        <div class="metric"><div class="l">Medios</div><div class="v" style="color:var(--amber)">${s.medium}</div></div>
+        <div class="metric"><div class="l">Bajos</div><div class="v">${s.low}</div></div></div>
+      <div class="row" style="margin-bottom:10px"><button class="sm" onclick="renderPosture(true)">Re-escanear</button></div>
+      <table><thead><tr><th>Sev.</th><th>Categoría</th><th>Hallazgo</th><th>Control</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="note">Postura de la nube/código (CNAPP): CSPM, protección de cargas (CWP), IaC, código y secretos. Hallazgos orientativos sobre este repo; en la demo real los reporta tu escáner de postura.</div>`;
+    postureLoaded = true;
+  } catch(e){ el.innerHTML = '<div class="status" style="color:var(--bad)">No se pudo cargar la postura.</div>'; }
+}
 
 // Estado agregado de un conjunto de celdas: passed gana, luego blocked, luego na.
 function agg(cells){ cells=cells.filter(Boolean); if(cells.some(c=>c.state==='passed'))return'passed'; if(cells.some(c=>c.state==='blocked'))return'blocked'; return'na'; }

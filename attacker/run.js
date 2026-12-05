@@ -175,6 +175,10 @@ const BOTS = {
     label: 'Bot avanzado (imita humano)',
     modern: (i) => ({ method: 'GET', path: ['/api/accounts/search?product=savings', '/api/transactions', '/api/products/search?q=plazo-fijo'][i % 3], ua: REAL_UAS[i % REAL_UAS.length], human: true }),
   },
+  l7_flood: {
+    label: 'DDoS L7 (flood)',
+    modern: (i) => ({ method: 'GET', path: '/api/system/health' }),
+  },
 };
 
 // Para botBurst de credential_stuffing con form en legacy:
@@ -205,7 +209,8 @@ function resolve(names) {
     else if (n === 'ai') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'ai'));
     else if (n === 'access') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'access'));
     else if (n === 'clientside') out.push(...Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].group === 'clientside'));
-    else if (n === 'bots') out.push(...Object.keys(BOTS));
+    else if (n === 'ddos') out.push('l7_flood');
+    else if (n === 'bots') out.push(...Object.keys(BOTS).filter((k) => k !== 'l7_flood'));
     else out.push(n);
   }
   return [...new Set(out)];
@@ -213,7 +218,7 @@ function resolve(names) {
 
 async function main() {
   const pick = process.argv.slice(2);
-  const names = resolve(pick.length ? pick : ['waf', 'api', 'ai', 'access', 'clientside', 'bots']);
+  const names = resolve(pick.length ? pick : ['waf', 'api', 'ai', 'access', 'clientside', 'bots', 'ddos']);
   console.log('BIVA Bank — Laboratorio de ataques');
   console.log('Legacy:', LEGACY, '| Modern:', MODERN, '| delay:', DELAY_MS + 'ms | bot N:', N, '\n');
 

@@ -168,6 +168,7 @@ GET/POST /api/support/ticket     GET/POST /api/cart/checkout
 | Script no autorizado | Modern | `/api/payment/scripts` (script de tercero en pago) | Integridad de página de pago (PCI 11.6.1) |
 | Credential stuffing | Legacy + Modern | `/login`, `/api/auth/login` | Bot Mitigation |
 | Bot avanzado (imita humano) | Modern | tráfico con UA real + cadencia humana | Bot Mitigation (comportamiento) |
+| DDoS L7 (flood) | Modern | ráfaga acotada a `/api/system/health` | DDoS / rate limiting / disponibilidad |
 | Enumeración de cuentas | Modern | `/api/accounts/search?customerId=…` | Bot Mitigation |
 | Card testing (carding) | Modern | `/api/payments/transfer` (tarjetas de test) | Bot Mitigation |
 | Scraping de datos | Modern | `/api/statements/download` | Bot Mitigation |
@@ -209,6 +210,7 @@ Variables: `LEGACY`, `MODERN` (URLs de destino), `DELAY_MS` (piso 250), `BOT_ATT
 - `access` → `access_untrusted`, `impossible_travel` (ZTNA / acceso condicional)
 - `clientside` → `magecart` (formjacking), `script_tamper` (integridad de la página de pago)
 - `bots` → `credential_stuffing`, `enumeration`, `carding`, `scraping`, `scanner`, `advanced_bot`
+- `ddos` → `l7_flood` (saturación L7 / disponibilidad)
 
 ### Visibilidad en la plataforma de seguridad
 
@@ -239,11 +241,12 @@ las dos apps **server-to-server**, así que no hay problema de CORS y la platafo
   reporte** (HTML para dejar al cliente) y **modo presentador** con el guion en pantalla.
 - Targets por `LEGACY`/`MODERN` (protegido) y `LEGACY_DIRECT`/`MODERN_DIRECT` (origin directo),
   o editables desde la UI.
-- Tres vistas (pestañas): **Ataques** (la tabla comparativa), **Riesgo y cumplimiento**
+- Cuatro vistas (pestañas): **Ataques** (la tabla comparativa), **Riesgo y cumplimiento**
   (resumen ejecutivo + mapeo de cada escenario a OWASP / PCI-DSS 4.0 y al riesgo de negocio,
-  con estado expuesto/cubierto — para C-level) y **SOC · detección y respuesta** (deriva
+  con estado expuesto/cubierto — para C-level), **SOC · detección y respuesta** (deriva
   incidentes de la corrida y simula el flujo SIEM/SOAR: detección → correlación → respuesta
-  automática → ticket, con MTTR — para operaciones).
+  automática → ticket, con MTTR — para operaciones) y **Postura (CNAPP)** (hallazgos de
+  contenedores / IaC / config / código / secretos sobre el repo, con severidad y control).
 
 Local: `http://localhost:8083`. En Render se despliega como tercer servicio (ver `render.yaml`).
 
